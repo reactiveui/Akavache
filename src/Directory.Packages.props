@@ -10,7 +10,7 @@
     <SplatVersion>22.0.1</SplatVersion>
     <ReactiveUIVersion>28.0.0</ReactiveUIVersion>
     <ReactiveUIPrimitivesVersion>10.2.3</ReactiveUIPrimitivesVersion>
-    <TUnitVersion>1.87.12</TUnitVersion>
+    <TUnitVersion>1.88.1</TUnitVersion>
     <!-- StyleSharp.Analyzers, PerformanceSharp.Analyzers and SecuritySharp.Analyzers ship from the
          same release pipeline and always share a version. -->
     <RoslynCommonAnalyzersVersion>5.2.0</RoslynCommonAnalyzersVersion>
