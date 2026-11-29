@@ -1,0 +1,9 @@
+<Project>
+  <!-- Inherit all repository-wide settings from the root src/Directory.Build.props. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- Examples are documentation programs, not shipped libraries, so they are left out of coverage. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage" />
+  </ItemGroup>
+</Project>
