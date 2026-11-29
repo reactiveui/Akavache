@@ -21,7 +21,7 @@ jobs:
             installWorkloads: true
             testProjects: tests/**/*.csproj
             sonarExclusions: '**/tests/**,**/benchmarks/**,**/samples/**,**/TestResults/**'
-            sonarCoverageExclusions: '**/tests/**,**/benchmarks/**,**/samples/**,**/*Tests/**,**/*Tests.cs,**/Generated/**,**/*.g.cs'
+            sonarCoverageExclusions: '**/tests/**,**/examples/**,**/benchmarks/**,**/samples/**,**/*Tests/**,**/*Tests.cs,**/Generated/**,**/*.g.cs'
             sonarCpdExclusions: '**/tests/**,**/benchmarks/**,**/samples/**'
             sonarTestExclusions: '**/tests/**,**/benchmarks/**,**/samples/**'
             testTimeout: '15m'
