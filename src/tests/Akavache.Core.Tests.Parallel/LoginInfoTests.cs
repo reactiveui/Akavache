@@ -11,7 +11,7 @@ namespace Akavache.Tests;
 /// <summary>Tests for LoginInfo.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class LoginInfoTests
+public partial class LoginInfoTests
 {
     /// <summary>The user name shared by the equality and rendering tests.</summary>
     private const string SampleUserName = "alice";
