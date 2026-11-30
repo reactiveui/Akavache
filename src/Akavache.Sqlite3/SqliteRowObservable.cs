@@ -102,6 +102,9 @@ internal sealed class SqliteRowObservable<T> : IObservable<T>
     /// <summary>Set to <see langword="true"/> once <see cref="Subscribe"/> has been called — enforces the single-subscriber contract.</summary>
     private bool _subscribed;
 
+    /// <summary>The failure passed to <see cref="OnError"/>, kept so a subscriber that attaches afterwards still receives it.</summary>
+    private Exception? _error;
+
     /// <summary>Rows buffered before the subscriber attached. Drained on Subscribe, then set to null.</summary>
     private List<T>? _buffer;
 
@@ -153,7 +156,23 @@ internal sealed class SqliteRowObservable<T> : IObservable<T>
 
         if (terminal)
         {
-            observer.OnCompleted();
+            // An error raised before the observer attached is held in _error; reporting it as a
+            // normal completion would hand the caller a truncated sequence that looks valid.
+            Exception? error;
+            lock (_gate)
+            {
+                error = _error;
+            }
+
+            if (error is null)
+            {
+                observer.OnCompleted();
+            }
+            else
+            {
+                observer.OnError(error);
+            }
+
             return Scope.Empty;
         }
 
@@ -255,6 +274,7 @@ internal sealed class SqliteRowObservable<T> : IObservable<T>
             }
 
             _state = StateErrored;
+            _error = error;
             observer = _observer;
             _observer = null;
         }

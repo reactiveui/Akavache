@@ -11,7 +11,7 @@ namespace Akavache.Tests;
 /// <summary>Tests for <see cref="SqliteRowObservable{T}"/> covering state transitions, cancellation, idempotent terminal calls, and single-subscriber enforcement.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class SqliteRowObservableTests
+public partial class SqliteRowObservableTests
 {
     /// <summary>Rows arriving during replay cannot complete ahead of a buffered row.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -154,16 +154,14 @@ public class SqliteRowObservableTests
         await Assert.That(values.Count).IsEqualTo(0);
     }
 
-    /// <summary>
-    /// Subscribing to an observable that has already errored fires OnCompleted
-    /// (not OnError) because the error payload is not retained.
-    /// </summary>
+    /// <summary>Subscribing to an observable that has already errored fires OnError with the retained error.</summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task Subscribe_WhenAlreadyErrored_FiresOnCompletedImmediately()
+    public async Task Subscribe_WhenAlreadyErrored_FiresOnErrorImmediately()
     {
         var sut = new SqliteRowObservable<int>();
-        sut.OnError(new InvalidOperationException("early-error"));
+        var failure = new InvalidOperationException("early-error");
+        sut.OnError(failure);
 
         var completed = false;
         Exception? caught = null;
@@ -173,8 +171,8 @@ public class SqliteRowObservableTests
             ex => caught = ex,
             () => completed = true));
 
-        await Assert.That(completed).IsTrue();
-        await Assert.That(caught).IsNull();
+        await Assert.That(completed).IsFalse();
+        await Assert.That(caught).IsSameReferenceAs(failure);
     }
 
     /// <summary>A second call to Subscribe throws <see cref="InvalidOperationException"/>.</summary>

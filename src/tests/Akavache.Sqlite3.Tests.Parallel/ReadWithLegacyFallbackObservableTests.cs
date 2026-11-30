@@ -11,7 +11,7 @@ namespace Akavache.Tests;
 /// <summary>Tests for <see cref="ReadWithLegacyFallbackObservable"/> covering the primary OnError path (line 99) and the legacy OnError path (line 146).</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class ReadWithLegacyFallbackObservableTests
+public partial class ReadWithLegacyFallbackObservableTests
 {
     /// <summary>The key handed to the not-found factory, which must survive into the exception message.</summary>
     private const string NotFoundKey = "mykey";

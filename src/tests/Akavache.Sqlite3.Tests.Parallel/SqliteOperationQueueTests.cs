@@ -50,10 +50,10 @@ public partial class SqliteOperationQueueTests
         }
     }
 
-    /// <summary>EnqueueRowStream on a disposed queue completes with an empty sequence.</summary>
+    /// <summary>EnqueueRowStream on a disposed queue fails with ObjectDisposedException.</summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task EnqueueRowStream_AfterDispose_CompletesEmpty()
+    public async Task EnqueueRowStream_AfterDispose_EmitsObjectDisposedException()
     {
         using (Utility.WithEmptyDirectory(out var path))
         {
@@ -62,8 +62,8 @@ public partial class SqliteOperationQueueTests
             conn.CreateSchema().WaitForCompletion();
             conn.Dispose();
 
-            var keys = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).ToList().WaitForValue();
-            await Assert.That(keys).IsEmpty();
+            var error = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).SubscribeGetError();
+            await Assert.That(error).IsTypeOf<ObjectDisposedException>();
         }
     }
 
@@ -467,9 +467,9 @@ public partial class SqliteOperationQueueTests
 
             await Assert.That(captured).IsTypeOf<ObjectDisposedException>();
 
-            // Row-stream after dispose completes empty.
-            var keys = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).ToList().WaitForValue();
-            await Assert.That(keys).IsEmpty();
+            // Row-stream after dispose fails the same way.
+            var streamError = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).SubscribeGetError();
+            await Assert.That(streamError).IsTypeOf<ObjectDisposedException>();
         }
     }
 

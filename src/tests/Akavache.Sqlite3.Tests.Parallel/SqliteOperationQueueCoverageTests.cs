@@ -190,7 +190,7 @@ public class SqliteOperationQueueCoverageTests
         }
     }
 
-    /// <summary>Enqueue after dispose — reply observable receives error, row stream completes empty.</summary>
+    /// <summary>Enqueue after dispose — reply observable and row stream both receive the error.</summary>
     /// <returns>A task.</returns>
     [Test]
     public async Task Enqueue_AfterDispose_ReturnsErrorOrEmpty()
@@ -205,8 +205,8 @@ public class SqliteOperationQueueCoverageTests
             var error = conn.Get("nonexistent", null, TimeProvider.System.GetUtcNow()).SubscribeGetError();
             await Assert.That(error).IsTypeOf<ObjectDisposedException>();
 
-            var keys = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).ToList().WaitForValue();
-            await Assert.That(keys).IsEmpty();
+            var streamError = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).SubscribeGetError();
+            await Assert.That(streamError).IsTypeOf<ObjectDisposedException>();
         }
     }
 
