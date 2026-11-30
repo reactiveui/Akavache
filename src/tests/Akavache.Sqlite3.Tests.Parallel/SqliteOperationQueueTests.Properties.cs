@@ -611,7 +611,7 @@ public partial class SqliteOperationQueueTests
         while (await timer.WaitForNextTickAsync(cts.Token));
     }
 
-    /// <summary>Operation that relies on the default staging behavior and counts its runs.</summary>
+    /// <summary>Counts executions without publishing a result.</summary>
     private sealed class CountingOperation : ISqliteOperation
     {
         /// <summary>Gets the number of times the operation ran.</summary>
@@ -622,6 +622,15 @@ public partial class SqliteOperationQueueTests
 
         /// <inheritdoc/>
         public void Execute(SqlitePclRawConnection connection) => Runs++;
+
+        /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void ExecuteStaged(SqlitePclRawConnection connection) => Execute(connection);
+
+        /// <inheritdoc/>
+        public void PublishStaged()
+        {
+        }
 
         /// <inheritdoc/>
         public void Fail(Exception error)

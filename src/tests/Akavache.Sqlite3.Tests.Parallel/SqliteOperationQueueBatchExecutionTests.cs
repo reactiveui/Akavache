@@ -632,6 +632,11 @@ public class SqliteOperationQueueBatchExecutionTests
             throw new InvalidOperationException("ThrowingOperation");
 
         /// <inheritdoc/>
+        public void PublishStaged()
+        {
+        }
+
+        /// <inheritdoc/>
         public void Fail(Exception error)
         {
         }

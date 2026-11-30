@@ -45,6 +45,16 @@ internal sealed class SqliteShutdownOperation : ISqliteOperation
     {
     }
 
+    /// <inheritdoc/>
+    void ISqliteOperation.ExecuteStaged(SqlitePclRawConnection connection)
+    {
+    }
+
+    /// <inheritdoc/>
+    void ISqliteOperation.PublishStaged()
+    {
+    }
+
     /// <summary>Invokes the stored last-will callback against <paramref name="connection"/>.</summary>
     /// <param name="connection">The connection to tear down on the worker thread.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

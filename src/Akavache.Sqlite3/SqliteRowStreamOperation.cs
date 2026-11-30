@@ -55,4 +55,13 @@ internal sealed class SqliteRowStreamOperation<T>(Action<SqlitePclRawConnection,
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Fail(Exception error) => _stream.OnError(error);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    void ISqliteOperation.ExecuteStaged(SqlitePclRawConnection connection) => Execute(connection);
+
+    /// <inheritdoc/>
+    void ISqliteOperation.PublishStaged()
+    {
+    }
 }
