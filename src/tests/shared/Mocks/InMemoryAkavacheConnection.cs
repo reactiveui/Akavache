@@ -311,7 +311,8 @@ internal sealed class InMemoryAkavacheConnection : IAkavacheConnection
             ThrowIfDisposed();
             foreach (var kvp in _store.ToArray())
             {
-                if (!IsUnexpired(kvp.Value, now))
+                // Like SQLite, vacuum keeps rows exactly at the cutoff even though reads hide them.
+                if (kvp.Value.ExpiresAt < now)
                 {
                     _ = _store.TryRemove(kvp.Key, out _);
                 }

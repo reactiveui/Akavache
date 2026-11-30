@@ -229,11 +229,11 @@ public partial class SqlitePclRawConnectionTests
 
         foreach (var entry in entries)
         {
-            var single = (await RecordingObserver<CacheEntry?>.CollectAsync(conn.Get(entry.Id, filter, now))).FirstOrDefault();
+            var single = (await RecordingObserver<CacheEntry?>.CollectAsync(conn.Get(entry.Id!, filter, now))).FirstOrDefault();
             await Assert.That(filtered.Contains(entry) ? SameEntry(entry, single) : single is null).IsTrue();
         }
 
-        var many = await RecordingObserver<CacheEntry>.CollectAsync(conn.GetMany([.. entries.Select(static entry => entry.Id)], filter, now));
+        var many = await RecordingObserver<CacheEntry>.CollectAsync(conn.GetMany([.. entries.Select(static entry => entry.Id!)], filter, now));
         var all = await RecordingObserver<CacheEntry>.CollectAsync(conn.GetAll(filter, now));
         var keys = await RecordingObserver<string>.CollectAsync(conn.GetAllKeys(filter, now));
 
@@ -244,12 +244,16 @@ public partial class SqlitePclRawConnectionTests
         {
             await Assert.That(many.Exists(row => SameEntry(entry, row))).IsTrue();
             await Assert.That(all.Exists(row => SameEntry(entry, row))).IsTrue();
-            await Assert.That(keys.Contains(entry.Id)).IsTrue();
+            await Assert.That(keys.Contains(entry.Id!)).IsTrue();
         }
 
         _ = await RecordingObserver<RxVoid>.RunAsync(conn.VacuumExpired(now));
         var afterVacuum = await RecordingObserver<string>.CollectAsync(conn.GetAllKeys(null, now));
         await Assert.That(afterVacuum.Count).IsEqualTo(visible.Count);
+        var beforeCutoff = now.AddTicks(-1);
+        var retained = await RecordingObserver<string>.CollectAsync(conn.GetAllKeys(null, beforeCutoff));
+        var expectedRetained = entries.Count(entry => entry.ExpiresAt is null || entry.ExpiresAt >= now);
+        await Assert.That(retained.Count).IsEqualTo(expectedRetained);
     }
 
     /// <summary>One generated cache entry before its expiry is resolved against the reference time.</summary>

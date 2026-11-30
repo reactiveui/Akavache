@@ -155,7 +155,7 @@ internal sealed class SqliteOperationQueue : IDisposable
         }
         catch
         {
-            // COMMIT or structural failure — rollback and fail everything. No reply has been
+            // Roll back and fail everything on a commit or structural failure. No reply has been
             // published yet, so none can have reported success for writes that were discarded.
             rollback();
             FailAllOps(batch);
@@ -353,7 +353,7 @@ internal sealed class SqliteOperationQueue : IDisposable
                     continue;
                 }
 
-                // Start a coalesced batch — peek ahead for additional coalescable ops. A shutdown
+                // Peek ahead for more coalescable operations. A shutdown
                 // op pulled in by the look-ahead ends the worker just like one dequeued here.
                 if (ExecuteCoalescedBatch(op))
                 {
@@ -397,7 +397,7 @@ internal sealed class SqliteOperationQueue : IDisposable
             return RunAfterBatch();
         }
 
-        // We have at least two coalescable ops — collect the batch.
+        // Collect the batch now that it has at least two coalescable operations.
         _batchBuffer.Clear();
         _batchBuffer.Add(first);
         _batchBuffer.Add(second);

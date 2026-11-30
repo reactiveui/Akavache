@@ -25,7 +25,7 @@ public class LegacyFileLocationTests
     public async Task WithLegacyFileLocation_SetsFileLocationOptionToLegacy()
     {
         // Arrange
-        var builder = CacheDatabase.CreateBuilder();
+        var builder = CacheDatabase.CreateBuilder(nameof(LegacyFileLocationTests));
 
         // Act
         _ = builder.WithLegacyFileLocation();
@@ -40,7 +40,7 @@ public class LegacyFileLocationTests
     public async Task CreateBuilder_DefaultFileLocationOption_IsDefault()
     {
         // Act
-        var builder = CacheDatabase.CreateBuilder();
+        var builder = CacheDatabase.CreateBuilder(nameof(LegacyFileLocationTests));
 
         // Assert
         await Assert.That(builder.FileLocationOption).IsEqualTo(FileLocationOption.Default);
@@ -52,7 +52,7 @@ public class LegacyFileLocationTests
     public async Task CreateBuilder_WithLegacyOption_SetsFileLocationOptionToLegacy()
     {
         // Act
-        var builder = CacheDatabase.CreateBuilder(FileLocationOption.Legacy);
+        var builder = CacheDatabase.CreateBuilder(nameof(LegacyFileLocationTests), FileLocationOption.Legacy);
 
         // Assert
         await Assert.That(builder.FileLocationOption).IsEqualTo(FileLocationOption.Legacy);
@@ -64,7 +64,7 @@ public class LegacyFileLocationTests
     public async Task WithLegacyFileLocation_ReturnsSameBuilder_ForFluentChaining()
     {
         // Arrange
-        var builder = CacheDatabase.CreateBuilder();
+        var builder = CacheDatabase.CreateBuilder(nameof(LegacyFileLocationTests));
 
         // Act
         var result = builder.WithLegacyFileLocation();

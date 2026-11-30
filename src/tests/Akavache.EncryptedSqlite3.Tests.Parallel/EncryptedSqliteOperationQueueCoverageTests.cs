@@ -202,7 +202,7 @@ public class EncryptedSqliteOperationQueueCoverageTests
         }
     }
 
-    /// <summary>Enqueue after dispose — reply observable and row stream both receive the error.</summary>
+    /// <summary>Enqueue after disposal sends the error to both reply and row observers.</summary>
     /// <returns>A task.</returns>
     [Test]
     internal async Task Enqueue_AfterDispose_ReturnsErrorOrEmpty()
