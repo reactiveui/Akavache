@@ -13,7 +13,7 @@ namespace Akavache.Tests;
 /// <summary>Tests for <see cref="SqlitePclRawConnection"/> covering static helpers and typed query paths.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class SqlitePclRawConnectionTests
+public partial class SqlitePclRawConnectionTests
 {
     /// <summary>A placeholder credential used only by this test class.</summary>
     private const string QuotedPassword = "it's a te'st";
