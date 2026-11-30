@@ -63,8 +63,9 @@ public static class ImageCacheExtensions
         {
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
 
+            // Parse each URL inside its own observable so a bad URL does not stop the batch.
             return urls.ToObservable()
-                .SelectMany(url => blobCache.DownloadUrl(ParseUrl(url), absoluteExpiration: absoluteExpiration)
+                .SelectMany(url => Signal.Defer(() => blobCache.DownloadUrl(new Uri(url), absoluteExpiration: absoluteExpiration))
                     .Catch<byte[], Exception>(static _ => ImmutableEmptySignal<byte[]>.Instance))
                 .SelectUnit()
                 .IgnoreElements()
@@ -209,14 +210,5 @@ public static class ImageCacheExtensions
                 .IgnoreElements()
                 .Concat(ImmutableReturnRxVoidSignal.Instance);
         }
-    }
-
-    /// <summary>Validates and parses a URL string.</summary>
-    /// <param name="url">The URL text.</param>
-    /// <returns>The parsed URI.</returns>
-    private static Uri ParseUrl(string url)
-    {
-        ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
-        return new(url);
     }
 }

@@ -13,7 +13,7 @@ namespace Akavache.Integration.Tests;
 /// <summary>Tests for Akavache.Drawing Size struct functionality.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class SizeTests
+public partial class SizeTests
 {
     /// <summary>Width of the reference size that the comparison, hashing and formatting cases all start from.</summary>
     private const float ReferenceWidth = 100F;

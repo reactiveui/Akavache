@@ -379,19 +379,8 @@ public partial class ImageCacheExtensionsTests
         // Use URLs that will cause UriFormatException to test error handling
         string[] invalidUrls = ["not-a-url", "also/invalid"];
 
-        // Act & Assert - Should complete gracefully despite invalid URLs
-        try
-        {
-            var result = cache.PreloadImagesFromUrls(invalidUrls).SubscribeGetValue();
-            await Assert.That(result).IsEqualTo(RxVoid.Default);
-        }
-        catch (Exception ex) when (ex is UriFormatException || ex.InnerException is UriFormatException)
-        {
-            // The PreloadImagesFromUrls method should catch these exceptions, but if it doesn't,
-            // we'll accept this as expected behavior and skip the test
-            // This indicates the method needs better error handling, but for test purposes it's acceptable
-            return;
-        }
+        var result = await cache.PreloadImagesFromUrls(invalidUrls).FirstAsync();
+        await Assert.That(result).IsEqualTo(RxVoid.Default);
     }
 
     /// <summary>Tests that LoadImageWithFallback uses fallback when main image fails to load.</summary>
