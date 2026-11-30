@@ -56,6 +56,7 @@ public partial class SqliteBlobCache : IBlobCache
     /// <param name="fileName">The database file name.</param>
     /// <param name="password">The encryption key (applied via <c>PRAGMA key</c>).</param>
     /// <param name="serializer">The serializer.</param>
+    /// <exception cref="ArgumentException">The password contains a NUL character.</exception>
     public EncryptedSqliteBlobCache(string fileName, string password, ISerializer serializer)
     {
         ArgumentExceptionHelper.ThrowIfNull(fileName);
@@ -68,6 +69,7 @@ public partial class SqliteBlobCache : IBlobCache
     /// <param name="password">The encryption key (applied via <c>PRAGMA key</c>).</param>
     /// <param name="serializer">The serializer.</param>
     /// <param name="scheduler">The scheduler.</param>
+    /// <exception cref="ArgumentException">The password contains a NUL character.</exception>
     public EncryptedSqliteBlobCache(string fileName, string password, ISerializer serializer, ISequencer scheduler)
     {
         ArgumentExceptionHelper.ThrowIfNull(fileName);

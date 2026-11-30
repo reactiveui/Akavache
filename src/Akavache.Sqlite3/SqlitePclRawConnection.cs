@@ -299,6 +299,9 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
     {
         ArgumentExceptionHelper.ThrowIfNull(databasePath);
 
+        // SQLite treats NUL as the end of SQL text, so reject it before opening the file.
+        ArgumentValidation.ThrowIf(password?.Contains('\0') == true, "The password must not contain a NUL character.", nameof(password));
+
         // Shared gate across all SQLite-backed Akavache assemblies.
         // See SqliteProviderGate for details on why this is necessary.
         if (SqliteProviderGate.TryClaimInit())
@@ -320,7 +323,16 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
 
         if (quotedPassword is not null)
         {
-            ExecuteNonQuery($"PRAGMA key = {quotedPassword}");
+            try
+            {
+                // Neither the SQL text nor SQLite's token diagnostics may disclose the key.
+                CheckRc(sqlite3_exec(Db, $"PRAGMA key = {quotedPassword}"), null, "apply database key");
+            }
+            catch
+            {
+                Db.Dispose();
+                throw;
+            }
         }
 
         if (!readOnly)
@@ -346,7 +358,7 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
                     // Switch the page cipher back to the SQLite3MC default and rewrite every
                     // page in place. Use the same password so callers don't need to know.
                     ExecuteNonQuery("PRAGMA cipher = 'chacha20'");
-                    ExecuteNonQuery($"PRAGMA rekey = {quotedPassword}");
+                    CheckRc(sqlite3_exec(Db, $"PRAGMA rekey = {quotedPassword}"), null, "apply replacement database key");
                     ExecuteNonQuery("PRAGMA journal_mode=WAL");
                     ExecuteNonQuery("PRAGMA synchronous=NORMAL");
                 }
@@ -1326,7 +1338,7 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
         {
             CheckRc(sqlite3_exec(db, "PRAGMA cipher = 'sqlcipher'"), db, "exec: PRAGMA cipher = 'sqlcipher'");
             CheckRc(sqlite3_exec(db, "PRAGMA legacy = 4"), db, "exec: PRAGMA legacy = 4");
-            CheckRc(sqlite3_exec(db, $"PRAGMA key = {quotedPassword}"), db, "exec: PRAGMA key (sqlcipher-4)");
+            CheckRc(sqlite3_exec(db, $"PRAGMA key = {quotedPassword}"), null, "apply legacy database key");
 
             // Touch page 1 to confirm the key is correct in legacy mode. This raises
             // SQLITE_NOTADB if the password is genuinely wrong, distinguishing that
