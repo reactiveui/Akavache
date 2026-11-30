@@ -95,16 +95,16 @@ public class UniversalSerializerKeyLookupTests
         await Assert.That(candidates.Contains(UnmatchedCacheKey)).IsFalse();
     }
 
-    /// <summary>Tests <see cref="UniversalSerializer.FindKeyCandidates{T}"/> includes keys that only end with the requested key (no <c>___</c> separator).</summary>
+    /// <summary>Tests that a bare suffix without the legacy separator does not match.</summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task FindKeyCandidatesShouldIncludePlainSuffixKey()
+    public async Task FindKeyCandidatesShouldExcludePlainSuffixKey()
     {
         var candidates = UniversalSerializer.FindKeyCandidates<UserObject>(
             ["prefix-my_key", "something_else"],
             RequestedCacheKey);
 
-        await Assert.That(candidates).Contains("prefix-my_key");
+        await Assert.That(candidates).IsEmpty();
         await Assert.That(candidates.Contains("something_else")).IsFalse();
     }
 
