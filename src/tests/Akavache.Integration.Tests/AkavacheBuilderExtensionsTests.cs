@@ -317,7 +317,7 @@ public class AkavacheBuilderExtensionsTests
     [Test]
     public async Task WithInMemoryShouldThrowWhenNoSerializerConfigured()
     {
-        var builder = CacheDatabase.CreateBuilder();
+        var builder = CacheDatabase.CreateBuilder(TestApplicationName);
         await Assert.That(() => builder.WithInMemory()).Throws<ArgumentNullException>();
     }
 

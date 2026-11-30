@@ -19,9 +19,6 @@ internal static class SecurityUtilities
     /// <summary>Cached set of characters disallowed in paths on the current platform.</summary>
     private static readonly char[] _invalidPathChars = Path.GetInvalidPathChars();
 
-    /// <summary>Characters a name may not end with, because Windows silently strips a trailing dot or space from a path component.</summary>
-    private static readonly char[] _disallowedTrailingChars = ['.', ' '];
-
     /// <summary>Validates that a cache name is safe to use in file paths and prevents path traversal attacks.</summary>
     /// <param name="cacheName">The cache name to validate.</param>
     /// <param name="parameterName">The parameter name for error reporting.</param>
@@ -90,10 +87,13 @@ internal static class SecurityUtilities
         var normalizedBasePath = Path.GetFullPath(basePath);
         var fullPath = Path.GetFullPath(Path.Combine(normalizedBasePath, relativePath));
 
-        // Ensure the final path is still within the base directory
+        // Unix may have separate directories whose names differ only in case.
+        var separator = Path.DirectorySeparatorChar;
+        var comparison = separator == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var baseWithoutSeparator = normalizedBasePath.TrimEnd(separator);
         ArgumentValidation.ThrowIf(
-            !fullPath.StartsWith(normalizedBasePath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(fullPath, normalizedBasePath, StringComparison.OrdinalIgnoreCase),
+            !fullPath.StartsWith(baseWithoutSeparator + separator, comparison)
+                && !string.Equals(fullPath, baseWithoutSeparator, comparison),
             $"The path '{relativePath}' would result in a location outside the base directory '{basePath}'.",
             nameof(relativePath));
 
@@ -117,17 +117,13 @@ internal static class SecurityUtilities
             $"{label} cannot be null or empty.",
             parameterName);
 
-        // Check for problematic prefixes/suffixes BEFORE trimming. The guard above rules out
-        // null and whitespace-only input, so index 0 always exists. A shorter result from
-        // TrimEnd is exactly the "last character is a dot or a space" condition, and TrimEnd
-        // hands back the original instance when there is nothing to trim, so the accepting
-        // path allocates nothing.
+        var normalized = value.Trim();
+
+        // Trimming can expose a leading or trailing dot that was hidden by whitespace.
         ArgumentValidation.ThrowIf(
-            value[0] == '.' || value.TrimEnd(_disallowedTrailingChars).Length != value.Length,
+            normalized[0] == '.' || normalized[^1] == '.' || value[^1] == ' ',
             $"{label} '{value}' cannot start or end with '.' or space characters.",
             parameterName);
-
-        var normalized = value.Trim();
 
         ArgumentValidation.ThrowIf(
             normalized.Contains("..") || ContainsChar(normalized, '/') || ContainsChar(normalized, '\\'),
@@ -153,7 +149,11 @@ internal static class SecurityUtilities
             "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
             "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
         ];
-        return Array.IndexOf(reservedNames, normalizedName.ToUpperInvariant()) >= 0;
+
+        // Windows interprets a device name with an extension as the same device.
+        var dot = normalizedName.IndexOf('.');
+        var stem = (dot < 0 ? normalizedName.AsSpan() : normalizedName.AsSpan(0, dot)).TrimEnd();
+        return Array.IndexOf(reservedNames, stem.ToString().ToUpperInvariant()) >= 0;
     }
 
     /// <summary>Whether <paramref name="value"/> contains <paramref name="candidate"/>.</summary>
