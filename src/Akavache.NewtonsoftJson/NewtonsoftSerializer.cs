@@ -71,9 +71,10 @@ public class NewtonsoftSerializer : ISerializer
             return false;
         }
 
-        // Check if this looks like JSON instead.
+        // A complete BSON frame can start with the same byte as a JSON opener.
         var firstChar = data[4];
-        return firstChar is not ((byte)'{' or (byte)'[' or (byte)'"') && !BinaryHelpers.StartsWithJsonOpener(data);
+        return firstChar is not ((byte)'{' or (byte)'[' or (byte)'"')
+            && ((documentLength == data.Length && data[^1] == 0) || !BinaryHelpers.StartsWithJsonOpener(data));
     }
 
     /// <inheritdoc/>

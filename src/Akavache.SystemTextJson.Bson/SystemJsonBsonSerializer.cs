@@ -67,7 +67,10 @@ public partial class SystemJsonBsonSerializer : ISerializer
         }
 
         var firstChar = data[BsonLengthPrefixSize];
-        return firstChar is not ((byte)'{' or (byte)'[' or (byte)'"') && !BinaryHelpers.StartsWithJsonOpener(data);
+
+        // A complete BSON frame can start with the same byte as a JSON opener.
+        return firstChar is not ((byte)'{' or (byte)'[' or (byte)'"')
+            && ((documentLength == data.Length && data[^1] == 0) || !BinaryHelpers.StartsWithJsonOpener(data));
     }
 
     /// <summary>
@@ -294,6 +297,10 @@ public partial class SystemJsonBsonSerializer : ISerializer
             // The buffer is not readable as BSON at all. A malformed or truncated document
             // arrives here too: the reader wraps the underlying end-of-stream as a read error
             // rather than letting it escape, and the stream is memory over the caller's array.
+        }
+        catch (ArgumentException)
+        {
+            // The BSON reader also uses argument errors for invalid element types and values.
         }
 
         return default;
