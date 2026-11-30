@@ -660,15 +660,13 @@ public static class SerializerExtensions
                         return shouldInvalidate.SelectMany(_ => new ImmediateThrowSignal<T>(ex));
                     });
 
-                    return fetchObs
-                        .SelectMany(x =>
-                            cacheValidationPredicate is not null && !cacheValidationPredicate(x)
-                                ? Signal.Return(default(T))
-                                : blobCache.InvalidateObject<T>(key).SelectConstant(x))
-                        .SelectMany(x =>
-                            cacheValidationPredicate is not null && !cacheValidationPredicate(x!)
-                                ? Signal.Return(default(T))
-                                : blobCache.InsertObject(key, x, absoluteExpiration).SelectConstant(x));
+                    return fetchObs.SelectMany(x =>
+                        // Validate the fetched value once. The default result for a rejection is not a cache value.
+                        cacheValidationPredicate is not null && !cacheValidationPredicate(x)
+                            ? Signal.Return(default(T))
+                            : blobCache.InvalidateObject<T>(key)
+                                .SelectMany(_ => blobCache.InsertObject(key, x, absoluteExpiration))
+                                .SelectConstant(x));
                 });
 
             var result = blobCache.GetObject<T>(key).Select(static x => (x, true))
@@ -886,7 +884,8 @@ public static class SerializerExtensions
         {
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
 
-            return blobCache.GetAllKeys()
+            // Create the source inside the observable so the guard also catches synchronous backend failures.
+            return Signal.Defer(blobCache.GetAllKeys)
                 .Where(static key => !string.IsNullOrEmpty(key)) // Filter out null/empty keys
                 .Catch<string, Exception>(static ex =>
                 {
@@ -907,7 +906,8 @@ public static class SerializerExtensions
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
             ArgumentExceptionHelper.ThrowIfNull(type);
 
-            return blobCache.GetAllKeys(type)
+            // A backend can fail before it returns a source, not just while publishing keys.
+            return Signal.Defer(() => blobCache.GetAllKeys(type))
                 .Where(static key => !string.IsNullOrEmpty(key)) // Filter out null/empty keys
                 .Catch<string, Exception>(static ex =>
                 {

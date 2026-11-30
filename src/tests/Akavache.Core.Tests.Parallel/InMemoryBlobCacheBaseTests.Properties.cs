@@ -82,7 +82,7 @@ public class InMemoryBlobCacheBaseTests
         {
             var clock = new BlobCacheModelClock(StateNow);
             var model = new BlobCacheModel(new(StateNow), typedKeyOperationsFilterByType: false);
-            using var cache = new InMemoryBlobCache(CreateSequencer(clock), new SystemJsonSerializer());
+            using var cache = new InMemoryBlobCache(clock.CreateSequencer(), new SystemJsonSerializer());
 
             foreach (var command in script)
             {
@@ -128,7 +128,7 @@ public class InMemoryBlobCacheBaseTests
         Gen.Byte.Array[0, MaxPairs].SampleAsync(async static value =>
         {
             var clock = new BlobCacheModelClock(StateNow);
-            using var cache = new InMemoryBlobCache(CreateSequencer(clock), new SystemJsonSerializer());
+            using var cache = new InMemoryBlobCache(clock.CreateSequencer(), new SystemJsonSerializer());
             await Assert.That(await RecordingObserver<RxVoid>.RunAsync(cache.Insert("key", value, StateNow))).IsNull();
             await Assert.That((await RecordingObserver<DateTimeOffset?>.CollectAsync(cache.GetCreatedAt("key"))).Single()).IsEqualTo(StateNow);
 
@@ -321,40 +321,9 @@ public class InMemoryBlobCacheBaseTests
         left.Count(static pair => pair.Value.Count > 0) == right.Count(static pair => pair.Value.Count > 0)
         && left.All(pair => pair.Value.Count == 0 || (right.TryGetValue(pair.Key, out var other) && other.SetEquals(pair.Value)));
 
-    /// <summary>Creates an immediate scheduler using the supplied wall clock.</summary>
-    /// <param name="clock">The test clock.</param>
-    /// <returns>The scheduler.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-#if REACTIVE_SHIM
-    private static ClockScheduler CreateSequencer(BlobCacheModelClock clock) => new(clock);
-#else
-    private static ImmediateSequencer CreateSequencer(BlobCacheModelClock clock) => new(clock);
-#endif
-
     /// <summary>One generated entry of a consistent cache state.</summary>
     /// <param name="Key">The key.</param>
     /// <param name="TypeIndex">The type index, where zero is untyped.</param>
     /// <param name="Offset">The expiry offset choice.</param>
     private readonly record struct StateEntry(string Key, int TypeIndex, int Offset);
-
-#if REACTIVE_SHIM
-    /// <summary>Adapts the test clock to the System.Reactive scheduler contract.</summary>
-    /// <param name="clock">The test clock.</param>
-    private sealed class ClockScheduler(BlobCacheModelClock clock) : ISequencer
-    {
-        /// <inheritdoc/>
-        public DateTimeOffset Now => clock.Now;
-
-        /// <inheritdoc/>
-        public IDisposable Schedule<TState>(TState state, Func<ISequencer, TState, IDisposable> action) => action(this, state);
-
-        /// <inheritdoc/>
-        public IDisposable Schedule<TState>(TState state, TimeSpan dueTime, Func<ISequencer, TState, IDisposable> action) =>
-            dueTime <= TimeSpan.Zero ? Schedule(state, action) : throw new NotSupportedException();
-
-        /// <inheritdoc/>
-        public IDisposable Schedule<TState>(TState state, DateTimeOffset dueTime, Func<ISequencer, TState, IDisposable> action) =>
-            Schedule(state, dueTime - Now, action);
-    }
-#endif
 }
