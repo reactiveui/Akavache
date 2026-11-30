@@ -373,8 +373,9 @@ public class SecurityUtilitiesTests
     [Test]
     public async Task SafePathCombine_ShouldAllowPathEqualToBase()
     {
-        var basePath = Path.Combine(Path.GetTempPath(), "akavache-safe-combine");
-        _ = Directory.CreateDirectory(basePath);
+        // A fixed folder name raced with the copy of this test compiled into the parallel Reactive assembly,
+        // which could delete the folder while this run still used it.
+        var basePath = Directory.CreateTempSubdirectory("akavache-safe-combine-").FullName;
         try
         {
             var result = SecurityUtilities.SafePathCombine(basePath, ".");
