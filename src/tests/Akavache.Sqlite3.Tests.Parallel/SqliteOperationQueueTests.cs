@@ -16,7 +16,7 @@ namespace Akavache.Tests;
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
 [NotInParallel("SqliteOperationQueue")]
-public class SqliteOperationQueueTests
+public partial class SqliteOperationQueueTests
 {
     /// <summary>The result a queued operation's body hands back, distinct from default so a miss is visible.</summary>
     private const int OperationResult = 42;
@@ -50,10 +50,10 @@ public class SqliteOperationQueueTests
         }
     }
 
-    /// <summary>EnqueueRowStream on a disposed queue completes with an empty sequence.</summary>
+    /// <summary>EnqueueRowStream on a disposed queue fails with ObjectDisposedException.</summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task EnqueueRowStream_AfterDispose_CompletesEmpty()
+    public async Task EnqueueRowStream_AfterDispose_EmitsObjectDisposedException()
     {
         using (Utility.WithEmptyDirectory(out var path))
         {
@@ -62,8 +62,8 @@ public class SqliteOperationQueueTests
             conn.CreateSchema().WaitForCompletion();
             conn.Dispose();
 
-            var keys = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).ToList().WaitForValue();
-            await Assert.That(keys).IsEmpty();
+            var error = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).SubscribeGetError();
+            await Assert.That(error).IsTypeOf<ObjectDisposedException>();
         }
     }
 
@@ -262,13 +262,13 @@ public class SqliteOperationQueueTests
     }
 
     // ── SqliteShutdownOperation ───────────────────────────────────────────
-    /// <summary>The <see cref="SqliteShutdownOperation.IsCoalescable"/> property returns false.</summary>
+    /// <summary>The shutdown callback cannot be staged inside a transaction batch.</summary>
     /// <returns>A task.</returns>
     [Test]
     internal async Task SqliteShutdownOperation_IsNotCoalescable()
     {
-        var op = new SqliteShutdownOperation(static _ => { });
-        await Assert.That(op.IsCoalescable).IsFalse();
+        ISqliteOperation op = new SqliteShutdownOperation(static _ => { });
+        await Assert.That(op is ISqliteBatchOperation).IsFalse();
     }
 
     /// <summary>The <see cref="SqliteShutdownOperation.Execute"/> method is a no-op.</summary>
@@ -467,9 +467,9 @@ public class SqliteOperationQueueTests
 
             await Assert.That(captured).IsTypeOf<ObjectDisposedException>();
 
-            // Row-stream after dispose completes empty.
-            var keys = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).ToList().WaitForValue();
-            await Assert.That(keys).IsEmpty();
+            // Row-stream after dispose fails the same way.
+            var streamError = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).SubscribeGetError();
+            await Assert.That(streamError).IsTypeOf<ObjectDisposedException>();
         }
     }
 

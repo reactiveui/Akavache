@@ -11,7 +11,7 @@ namespace Akavache.Tests;
 /// <summary>Tests for <see cref="CacheEntry"/>.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class CacheEntryTests
+public partial class CacheEntryTests
 {
     /// <summary>Tests that <see cref="CacheEntry.ToString"/> renders all relevant fields via the record's synthesized <c>ToString</c>.</summary>
     /// <returns>A task.</returns>

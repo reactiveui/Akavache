@@ -19,7 +19,7 @@ namespace Akavache.Tests;
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class KeyMetadataTests
+public partial class KeyMetadataTests
 {
     /// <summary>CLR simple name of <see cref="string"/>, the type the generic cache assertions close over.</summary>
     private const string StringTypeSimpleName = "String";

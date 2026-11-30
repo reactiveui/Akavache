@@ -13,7 +13,7 @@ namespace Akavache.Tests;
 /// <summary>Tests for security utilities to prevent path traversal attacks.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Security")]
-public class SecurityUtilitiesTests
+public partial class SecurityUtilitiesTests
 {
     /// <summary>Fragment of the exception message raised when a name starts or ends with a dot or a space.</summary>
     private const string PrefixSuffixRejectionFragment = "cannot start or end with";

@@ -18,7 +18,7 @@ namespace Akavache.Tests;
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [InheritsTests]
-public class EncryptedSqliteBlobCacheTests : BlobCacheTestsBase
+public partial class EncryptedSqliteBlobCacheTests : BlobCacheTestsBase
 {
     /// <summary>A placeholder credential used only by this test class.</summary>
     private const string PlaceholderPassword = "test123";

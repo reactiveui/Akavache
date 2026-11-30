@@ -33,9 +33,6 @@ internal sealed class SqliteShutdownOperation : ISqliteOperation
     public SqliteShutdownOperation(Action<SqlitePclRawConnection> lastWill) => _lastWill = lastWill;
 
     /// <inheritdoc/>
-    public bool IsCoalescable => false;
-
-    /// <inheritdoc/>
     public void Execute(SqlitePclRawConnection connection)
     {
     }

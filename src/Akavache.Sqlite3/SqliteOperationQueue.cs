@@ -37,6 +37,9 @@ internal sealed class SqliteOperationQueue : IDisposable
     /// <summary>Inbox of pending operations. Producers call <c>Add</c>, the worker thread drains via <c>GetConsumingEnumerable</c>.</summary>
     private readonly BlockingCollection<ISqliteOperation> _inbox = [];
 
+    /// <summary>Serializes enqueue with posting the shutdown operation.</summary>
+    private readonly Lock _inboxGate = new();
+
     /// <summary>The owning connection. The worker thread is the only thread that invokes methods on it after construction.</summary>
     private readonly SqlitePclRawConnection _connection;
 
@@ -47,7 +50,7 @@ internal sealed class SqliteOperationQueue : IDisposable
     private readonly ManualResetEventSlim _workerExited = new(initialState: false);
 
     /// <summary>Reusable buffer for collecting coalescable operations in the worker loop. Only accessed from the worker thread.</summary>
-    private readonly List<ISqliteOperation> _batchBuffer = [];
+    private readonly List<ISqliteBatchOperation> _batchBuffer = [];
 
     /// <summary>Non-zero once <see cref="ShutdownAndWait"/> has been entered — gates second-entry and signals the <c>Enqueue</c> path to fail fast.</summary>
     private int _disposed;
@@ -102,7 +105,7 @@ internal sealed class SqliteOperationQueue : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void ExecuteBatchInTransaction(
         SqlitePclRawConnection connection,
-        List<ISqliteOperation> batch) =>
+        List<ISqliteBatchOperation> batch) =>
         ExecuteBatchInTransaction(
             connection,
             batch,
@@ -122,13 +125,12 @@ internal sealed class SqliteOperationQueue : IDisposable
     /// <param name="rollback">Delegate that rolls back on failure.</param>
     internal static void ExecuteBatchInTransaction(
         SqlitePclRawConnection connection,
-        List<ISqliteOperation> batch,
+        List<ISqliteBatchOperation> batch,
         Action begin,
         Action commit,
         Action rollback)
     {
-        var failedIndex = -1;
-        Exception? batchError = null;
+        var failed = false;
         try
         {
             begin();
@@ -136,46 +138,51 @@ internal sealed class SqliteOperationQueue : IDisposable
             {
                 try
                 {
-                    batch[i].Execute(connection);
+                    batch[i].ExecuteStaged(connection);
                 }
-                catch (Exception ex)
+                catch
                 {
-                    failedIndex = i;
-                    batchError = ex;
+                    failed = true;
                     break;
                 }
             }
 
-            if (batchError is null)
+            if (failed)
             {
-                commit();
+                rollback();
             }
             else
             {
-                rollback();
+                commit();
             }
         }
         catch
         {
-            // COMMIT or structural failure — rollback and fail everything.
+            // Roll back and fail everything on a commit or structural failure. No reply has been
+            // published yet, so none can have reported success for writes that were discarded.
             rollback();
             FailAllOps(batch);
             return;
         }
 
-        if (batchError is null)
+        if (failed)
         {
+            // The rollback discarded the writes of the ops that ran before the failure, and nobody
+            // has been told about them yet. Replay the whole batch individually so each op reports
+            // its own outcome and its writes persist.
+            ReplayRemainingOps(connection, batch, 0);
             return;
         }
 
-        // The faulted op already received its error via Execute → catch in its own
-        // SqliteOperation<T>.Execute. Replay the remainder individually.
-        ReplayRemainingOps(connection, batch, failedIndex + 1);
+        for (var i = 0; i < batch.Count; i++)
+        {
+            batch[i].PublishStaged();
+        }
     }
 
     /// <summary>Fails all operations in a batch with an <see cref="InvalidOperationException"/>. Used when COMMIT or structural failure makes the entire batch unrecoverable.</summary>
     /// <param name="batch">The batch whose operations should receive errors.</param>
-    internal static void FailAllOps(List<ISqliteOperation> batch)
+    internal static void FailAllOps(List<ISqliteBatchOperation> batch)
     {
         for (var i = 0; i < batch.Count; i++)
         {
@@ -193,7 +200,7 @@ internal sealed class SqliteOperationQueue : IDisposable
     /// <param name="startIndex">The index of the first op to replay.</param>
     internal static void ReplayRemainingOps(
         SqlitePclRawConnection connection,
-        List<ISqliteOperation> batch,
+        List<ISqliteBatchOperation> batch,
         int startIndex)
     {
         for (var i = startIndex; i < batch.Count; i++)
@@ -216,13 +223,11 @@ internal sealed class SqliteOperationQueue : IDisposable
     {
         var reply = new SqliteReplyObservable<T>();
 
-        if (Volatile.Read(ref _disposed) != 0)
+        if (!TryAddToInbox(new SqliteOperation<T>(body, reply, coalescable)))
         {
             reply.SetError(new ObjectDisposedException(nameof(SqliteOperationQueue)));
-            return reply;
         }
 
-        _inbox.Add(new SqliteOperation<T>(body, reply, coalescable));
         return reply;
     }
 
@@ -244,13 +249,11 @@ internal sealed class SqliteOperationQueue : IDisposable
     {
         var stream = new SqliteRowObservable<T>();
 
-        if (Volatile.Read(ref _disposed) != 0)
+        if (!TryAddToInbox(new SqliteRowStreamOperation<T>(body, stream)))
         {
             stream.OnError(new ObjectDisposedException(nameof(SqliteOperationQueue)));
-            return stream;
         }
 
-        _inbox.Add(new SqliteRowStreamOperation<T>(body, stream));
         return stream;
     }
 
@@ -285,9 +288,12 @@ internal sealed class SqliteOperationQueue : IDisposable
             return;
         }
 
-        _ = TryAddToInbox(new SqliteShutdownOperation(lastWill));
-
-        _inbox.CompleteAdding();
+        // An enqueue that passed the disposal check must post before the shutdown operation.
+        lock (_inboxGate)
+        {
+            _inbox.Add(new SqliteShutdownOperation(lastWill));
+            _inbox.CompleteAdding();
+        }
 
         if (onWorkerThread)
         {
@@ -299,23 +305,20 @@ internal sealed class SqliteOperationQueue : IDisposable
         _workerExited.Dispose();
     }
 
-    /// <summary>
-    /// Attempts to add an operation to the inbox. Returns <see langword="false"/> if the
-    /// collection was already completed (i.e. <see cref="BlockingCollection{T}.CompleteAdding"/>
-    /// raced between the disposed check and the <c>Add</c> call).
-    /// </summary>
+    /// <summary>Posts an operation unless the queue is shutting down.</summary>
     /// <param name="op">The operation to enqueue.</param>
-    /// <returns><see langword="true"/> if the op was added; <see langword="false"/> if the inbox was already completed.</returns>
+    /// <returns>Whether the operation entered the inbox.</returns>
     internal bool TryAddToInbox(ISqliteOperation op)
     {
-        try
+        lock (_inboxGate)
         {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return false;
+            }
+
             _inbox.Add(op);
             return true;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
         }
     }
 
@@ -326,7 +329,7 @@ internal sealed class SqliteOperationQueue : IDisposable
     /// <see cref="ShutdownAndWait"/> can unblock.
     /// </summary>
     /// <remarks>
-    /// Adjacent coalescable writes (those with <see cref="ISqliteOperation.IsCoalescable"/>
+    /// Adjacent coalescable writes (those with <see cref="ISqliteBatchOperation.IsCoalescable"/>
     /// set) are batched into a single <c>BEGIN IMMEDIATE … COMMIT</c> transaction. This
     /// reduces per-op transaction overhead when multiple callers enqueue writes concurrently.
     /// Non-coalescable ops (reads, vacuum, shutdown) break the batch and run individually.
@@ -343,14 +346,18 @@ internal sealed class SqliteOperationQueue : IDisposable
                     break;
                 }
 
-                if (!op.IsCoalescable)
+                if (op is not ISqliteBatchOperation { IsCoalescable: true } first)
                 {
                     op.Execute(_connection);
                     continue;
                 }
 
-                // Start a coalesced batch — peek ahead for additional coalescable ops.
-                ExecuteCoalescedBatch(op);
+                // Peek ahead for more coalescable operations. A shutdown
+                // op pulled in by the look-ahead ends the worker just like one dequeued here.
+                if (ExecuteCoalescedBatch(first))
+                {
+                    return;
+                }
             }
 
             // Drain anything that raced in after the shutdown op was posted.
@@ -370,45 +377,54 @@ internal sealed class SqliteOperationQueue : IDisposable
     /// each op's reply observable individually.
     /// </summary>
     /// <param name="first">The first coalescable operation, already dequeued from the inbox.</param>
-    internal void ExecuteCoalescedBatch(ISqliteOperation first)
+    /// <returns><see langword="true"/> when a shutdown operation ran as part of this call and the worker must stop.</returns>
+    internal bool ExecuteCoalescedBatch(ISqliteBatchOperation first)
     {
         // Fast path: no siblings waiting — run the single op without transaction wrapper.
         if (!_inbox.TryTake(out var second))
         {
             first.Execute(_connection);
-            return;
+            return false;
         }
 
-        // We have at least two ops — collect the batch.
+        if (second is not ISqliteBatchOperation { IsCoalescable: true } secondWrite)
+        {
+            _afterBatch = second;
+            first.Execute(_connection);
+            return RunAfterBatch();
+        }
+
+        // Collect the batch now that it has at least two coalescable operations.
         _batchBuffer.Clear();
         _batchBuffer.Add(first);
-        _batchBuffer.Add(second);
+        _batchBuffer.Add(secondWrite);
 
         while (_inbox.TryTake(out var next))
         {
-            if (!next.IsCoalescable)
+            if (next is not ISqliteBatchOperation { IsCoalescable: true } nextWrite)
             {
                 // Non-coalescable op breaks the batch. Stash it for after the commit.
                 _afterBatch = next;
                 break;
             }
 
-            _batchBuffer.Add(next);
+            _batchBuffer.Add(nextWrite);
         }
 
         // Execute the batch inside a single transaction.
         ExecuteBatchInTransaction(_connection, _batchBuffer);
 
         _batchBuffer.Clear();
-        RunAfterBatch();
+        return RunAfterBatch();
     }
 
     /// <summary>Runs the stashed non-coalescable op (if any) that broke the current batch, then clears the slot.</summary>
-    internal void RunAfterBatch()
+    /// <returns><see langword="true"/> when the stashed op was the shutdown operation, so the worker must stop consuming.</returns>
+    internal bool RunAfterBatch()
     {
         if (_afterBatch is null)
         {
-            return;
+            return false;
         }
 
         var op = _afterBatch;
@@ -420,10 +436,10 @@ internal sealed class SqliteOperationQueue : IDisposable
 
             // Drain leftovers the same way the main loop does after a shutdown op.
             DrainLeftovers(_inbox);
+            return true;
         }
-        else
-        {
-            op.Execute(_connection);
-        }
+
+        op.Execute(_connection);
+        return false;
     }
 }

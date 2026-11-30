@@ -15,9 +15,8 @@ namespace Akavache.Core;
 /// <summary>A cache for deduplicating concurrent requests for the same key.</summary>
 internal static class RequestCache
 {
-    /// <summary>The set of currently in-flight requests, keyed by type-qualified cache key.
-    /// Ordinal comparison — request keys are opaque identifiers, not user-facing text.</summary>
-    private static readonly ConcurrentDictionary<string, IObservable<object>> _inflightRequests = new(StringComparer.Ordinal);
+    /// <summary>The in-flight requests, keyed by the value type and the exact cache key.</summary>
+    private static readonly ConcurrentDictionary<(Type Type, string Key), IObservable<object>> _inflightRequests = new();
 
     /// <summary>Gets the number of currently in-flight requests (primarily for testing/debugging).</summary>
     internal static int Count => _inflightRequests.Count;
@@ -34,7 +33,7 @@ internal static class RequestCache
     {
         ArgumentExceptionHelper.ThrowIfNull(fetchFunc);
 
-        var requestKey = $"{typeof(T).FullName}:{key}";
+        var requestKey = (typeof(T), key ?? string.Empty);
 
 #if NET47 || NET471
         // net47 and net471 predate the state-passing GetOrAdd overload, so the factory closes over
@@ -81,8 +80,7 @@ internal static class RequestCache
     {
         ArgumentExceptionHelper.ThrowIfNull(type);
 
-        var requestKey = $"{type.FullName}:{key}";
-        RemoveRequestInternal(requestKey);
+        RemoveRequestInternal((type, key ?? string.Empty));
     }
 
     /// <summary>
@@ -98,22 +96,14 @@ internal static class RequestCache
             return;
         }
 
-        var keySuffix = $":{key}";
-        List<string> keysToRemove = [with(_inflightRequests.Count)];
-
-        // Indexing Key rather than deconstructing: KeyValuePair.Deconstruct postdates net4x.
+        // Cache keys may contain colons, so compare the key separately from the type.
         foreach (var entry in _inflightRequests)
         {
             var requestKey = entry.Key;
-            if (requestKey.EndsWith(keySuffix, StringComparison.Ordinal))
+            if (string.Equals(requestKey.Key, key, StringComparison.Ordinal))
             {
-                keysToRemove.Add(requestKey);
+                RemoveRequestInternal(requestKey);
             }
-        }
-
-        foreach (var requestKey in keysToRemove)
-        {
-            RemoveRequestInternal(requestKey);
         }
     }
 
@@ -125,12 +115,11 @@ internal static class RequestCache
     {
         ArgumentExceptionHelper.ThrowIfNull(type);
 
-        var requestKey = $"{type.FullName}:{key}";
-        return _inflightRequests.ContainsKey(requestKey);
+        return _inflightRequests.ContainsKey((type, key ?? string.Empty));
     }
 
     /// <summary>Removes the entry identified by <paramref name="requestKey"/> from the in-flight cache.</summary>
-    /// <param name="requestKey">The fully-qualified request key.</param>
+    /// <param name="requestKey">The stored type and cache key.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void RemoveRequestInternal(string requestKey) => _inflightRequests.TryRemove(requestKey, out _);
+    internal static void RemoveRequestInternal((Type Type, string Key) requestKey) => _inflightRequests.TryRemove(requestKey, out _);
 }

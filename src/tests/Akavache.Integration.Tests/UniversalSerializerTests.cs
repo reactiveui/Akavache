@@ -21,7 +21,7 @@ namespace Akavache.Integration.Tests;
 /// </remarks>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class UniversalSerializerTests
+public partial class UniversalSerializerTests
 {
     /// <summary>The item count carried in the metadata of the complex test object.</summary>
     private const int MetadataItemCount = 42;

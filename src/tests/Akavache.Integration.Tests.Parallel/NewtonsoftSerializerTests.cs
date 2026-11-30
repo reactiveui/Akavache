@@ -14,7 +14,7 @@ namespace Akavache.Integration.Tests;
 /// <summary>Tests for NewtonsoftSerializer covering BSON detection, format detection, and edge cases.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class NewtonsoftSerializerTests
+public partial class NewtonsoftSerializerTests
 {
     /// <summary>Name shared by the objects that must survive the direct (unwrapped) deserialization paths.</summary>
     private const string DirectObjectName = "direct";

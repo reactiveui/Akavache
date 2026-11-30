@@ -15,7 +15,7 @@ namespace Akavache.Integration.Tests;
 /// <summary>Tests for SystemJsonBsonSerializer covering BSON-specific paths and edge cases.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class SystemJsonBsonSerializerTests
+public partial class SystemJsonBsonSerializerTests
 {
     /// <summary>Name of the wrapper field the BSON payloads carry their payload under.</summary>
     private const string WrapperFieldName = "Value";

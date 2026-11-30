@@ -46,11 +46,11 @@ public static class UniversalSerializer
     /// <summary>Cache for identifying plain Newtonsoft serializers to handle DateTime quirks.</summary>
     private static readonly ConcurrentDictionary<Type, bool> _isPlainNewtonsoftSerializerByType = new();
 
+    /// <summary>Cached alternative serializer lists, keyed by the primary type they exclude.</summary>
+    private static readonly ConcurrentDictionary<Type, List<ISerializer>> _alternativesByPrimary = new();
+
     /// <summary>Registered factories for fallback serializer creation.</summary>
     private static Func<ISerializer>[] _registeredSerializerFactories = [];
-
-    /// <summary>Cached list of alternative serializer instances.</summary>
-    private static List<ISerializer>? _alternativeSerializers;
 
     /// <summary>Attempts to deserialize data using fallback mechanisms if the primary serializer fails.</summary>
     /// <typeparam name="T">The type to deserialize to.</typeparam>
@@ -262,7 +262,7 @@ public static class UniversalSerializer
             old.CopyTo(updated, 0);
             updated[old.Length] = factory;
             Volatile.Write(ref _registeredSerializerFactories, updated);
-            Volatile.Write(ref _alternativeSerializers, null);
+            _alternativesByPrimary.Clear();
         }
     }
 
@@ -332,13 +332,8 @@ public static class UniversalSerializer
         List<string> candidates = [with(InitialKeyCandidateCapacity)];
         foreach (var key in allKeys)
         {
+            // Legacy prefixes end at the separator. A bare suffix can belong to a different key.
             if (possibleKeys.Contains(key) || key.EndsWith(prefixSuffix, StringComparison.Ordinal))
-            {
-                candidates.Add(key);
-                continue;
-            }
-
-            if (key.EndsWith(requestedKey, StringComparison.Ordinal))
             {
                 candidates.Add(key);
             }
@@ -509,21 +504,19 @@ public static class UniversalSerializer
     /// <returns>The cached list of alternative serializers.</returns>
     internal static List<ISerializer> GetOrCreateAlternativeSerializers(ISerializer excludeSerializer)
     {
-        // Fast path for established list; fallback to lock-protected initialization
-        // if null. Registration and reset invalidate the list under the same lock.
-        var alts = Volatile.Read(ref _alternativeSerializers);
-        if (alts is not null)
+        // The first primary to fail must not determine the fallback list for other primaries.
+        var type = excludeSerializer.GetType();
+        if (_alternativesByPrimary.TryGetValue(type, out var alts))
         {
             return alts;
         }
 
         lock (_serializerLock)
         {
-            alts = _alternativeSerializers;
-            if (alts is null)
+            if (!_alternativesByPrimary.TryGetValue(type, out alts))
             {
                 alts = GetAvailableAlternativeSerializers(excludeSerializer);
-                Volatile.Write(ref _alternativeSerializers, alts);
+                _alternativesByPrimary[type] = alts;
             }
 
             return alts;
@@ -904,7 +897,7 @@ public static class UniversalSerializer
         lock (_serializerLock)
         {
             Volatile.Write(ref _registeredSerializerFactories, []);
-            Volatile.Write(ref _alternativeSerializers, null);
+            _alternativesByPrimary.Clear();
         }
 
         _isBsonSerializerByType.Clear();

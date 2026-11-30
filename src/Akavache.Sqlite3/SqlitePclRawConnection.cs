@@ -299,6 +299,9 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
     {
         ArgumentExceptionHelper.ThrowIfNull(databasePath);
 
+        // SQLite treats NUL as the end of SQL text, so reject it before opening the file.
+        ArgumentValidation.ThrowIf(password?.Contains('\0') == true, "The password must not contain a NUL character.", nameof(password));
+
         // Shared gate across all SQLite-backed Akavache assemblies.
         // See SqliteProviderGate for details on why this is necessary.
         if (SqliteProviderGate.TryClaimInit())
@@ -318,61 +321,42 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
         CheckRc(sqlite3_open_v2(databasePath, out var db, openFlags, null), db, $"open {databasePath}");
         Db = db;
 
-        if (quotedPassword is not null)
+        try
         {
-            ExecuteNonQuery($"PRAGMA key = {quotedPassword}");
-        }
-
-        if (!readOnly)
-        {
-            // PRAGMA journal_mode=WAL verifies the encryption key.
-            // Failure surfaces here as SQLITE_NOTADB if the key is invalid.
-#if ENCRYPTED
-            try
+            if (quotedPassword is not null)
             {
-                ExecuteNonQuery("PRAGMA journal_mode=WAL");
-                ExecuteNonQuery("PRAGMA synchronous=NORMAL");
+                // Neither the SQL text nor SQLite's token diagnostics may disclose the key.
+                CheckRc(sqlite3_exec(Db, $"PRAGMA key = {quotedPassword}"), null, "apply database key");
             }
-            catch (AkavacheSqliteException ex) when (quotedPassword is not null && ex.ResultCode == SQLITE_NOTADB)
+
+            if (!readOnly)
             {
-                // The file isn't readable with SQLite3MC's default cipher. Most likely it
-                // was written by Akavache 11.x, which used the SQLCipher-4 bundle. Re-open
-                // with SQLite3MC's SQLCipher-4 compatibility mode, then re-encrypt forward
-                // to the modern cipher so subsequent opens take the fast native path.
-                Db.Dispose();
-                Db = OpenLegacySqlCipher4(databasePath, openFlags, quotedPassword);
+#if ENCRYPTED
                 try
                 {
+                    ConfigureJournal();
+                }
+                catch (AkavacheSqliteException ex) when (quotedPassword is not null && ex.ResultCode == SQLITE_NOTADB)
+                {
+                    // SQLite3MC cannot read SQLCipher-4 files with its default cipher.
+                    Db.Dispose();
+                    Db = OpenLegacySqlCipher4(databasePath, openFlags, quotedPassword);
+
                     // Switch the page cipher back to the SQLite3MC default and rewrite every
                     // page in place. Use the same password so callers don't need to know.
                     ExecuteNonQuery("PRAGMA cipher = 'chacha20'");
-                    ExecuteNonQuery($"PRAGMA rekey = {quotedPassword}");
-                    ExecuteNonQuery("PRAGMA journal_mode=WAL");
-                    ExecuteNonQuery("PRAGMA synchronous=NORMAL");
+                    CheckRc(sqlite3_exec(Db, $"PRAGMA rekey = {quotedPassword}"), null, "apply replacement database key");
+                    ConfigureJournal();
                 }
-                catch
-                {
-                    Db.Dispose();
-                    throw;
-                }
-            }
-            catch
-            {
-                Db.Dispose();
-                throw;
-            }
 #else
-            try
-            {
-                ExecuteNonQuery("PRAGMA journal_mode=WAL");
-                ExecuteNonQuery("PRAGMA synchronous=NORMAL");
-            }
-            catch
-            {
-                Db.Dispose();
-                throw;
-            }
+                ConfigureJournal();
 #endif
+            }
+        }
+        catch
+        {
+            Db.Dispose();
+            throw;
         }
 
         _databaseFileName = Path.GetFileName(databasePath);
@@ -1253,6 +1237,14 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
         return slot!;
     }
 
+    /// <summary>Enables write-ahead logging and normal synchronization on writable connections.</summary>
+    internal void ConfigureJournal()
+    {
+        // Enabling WAL verifies the encryption key and reports SQLITE_NOTADB if it is invalid.
+        ExecuteNonQuery("PRAGMA journal_mode=WAL");
+        ExecuteNonQuery("PRAGMA synchronous=NORMAL");
+    }
+
     /// <summary>Executes an SQL command that does not return results, such as a PRAGMA or a schema modification.</summary>
     /// <param name="sql">The SQL text to execute.</param>
     internal void ExecuteNonQuery(string sql)
@@ -1326,7 +1318,7 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
         {
             CheckRc(sqlite3_exec(db, "PRAGMA cipher = 'sqlcipher'"), db, "exec: PRAGMA cipher = 'sqlcipher'");
             CheckRc(sqlite3_exec(db, "PRAGMA legacy = 4"), db, "exec: PRAGMA legacy = 4");
-            CheckRc(sqlite3_exec(db, $"PRAGMA key = {quotedPassword}"), db, "exec: PRAGMA key (sqlcipher-4)");
+            CheckRc(sqlite3_exec(db, $"PRAGMA key = {quotedPassword}"), null, "apply legacy database key");
 
             // Touch page 1 to confirm the key is correct in legacy mode. This raises
             // SQLITE_NOTADB if the password is genuinely wrong, distinguishing that

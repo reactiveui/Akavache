@@ -249,14 +249,15 @@ public class NewtonsoftDateConvertersTests
     public async Task DateTimeConverterReadJsonShouldReadTicksWithLocalOverride()
     {
         var converter = NewtonsoftDateTimeTickConverter.LocalDateTimeKindDefault;
-        var ticks = new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Local).Ticks;
-        using StringReader stringReader = new(ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        var utc = new DateTime(2025, 6, 15, 12, 0, 0, DateTimeKind.Utc);
+        using StringReader stringReader = new(utc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
         await using JsonTextReader reader = new(stringReader);
         await reader.ReadAsync();
 
         var result = (DateTime?)converter.ReadJson(reader, typeof(DateTime), null, new());
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.Value.Kind).IsEqualTo(DateTimeKind.Local);
+        await Assert.That(result.Value.ToUniversalTime()).IsEqualTo(utc);
     }
 
     /// <summary>Tests DateTime WriteJson with a Local kind value stores UTC-equivalent ticks.</summary>

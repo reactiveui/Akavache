@@ -25,7 +25,7 @@ public class LegacyFileLocationTests
     public async Task WithLegacyFileLocation_SetsFileLocationOptionToLegacy()
     {
         // Arrange
-        var builder = CacheDatabase.CreateBuilder();
+        var builder = CacheDatabase.CreateBuilder(nameof(LegacyFileLocationTests));
 
         // Act
         _ = builder.WithLegacyFileLocation();
@@ -40,7 +40,7 @@ public class LegacyFileLocationTests
     public async Task CreateBuilder_DefaultFileLocationOption_IsDefault()
     {
         // Act
-        var builder = CacheDatabase.CreateBuilder();
+        var builder = CacheDatabase.CreateBuilder(nameof(LegacyFileLocationTests));
 
         // Assert
         await Assert.That(builder.FileLocationOption).IsEqualTo(FileLocationOption.Default);
@@ -52,10 +52,37 @@ public class LegacyFileLocationTests
     public async Task CreateBuilder_WithLegacyOption_SetsFileLocationOptionToLegacy()
     {
         // Act
-        var builder = CacheDatabase.CreateBuilder(FileLocationOption.Legacy);
+        var builder = CacheDatabase.CreateBuilder(nameof(LegacyFileLocationTests), FileLocationOption.Legacy);
 
         // Assert
         await Assert.That(builder.FileLocationOption).IsEqualTo(FileLocationOption.Legacy);
+    }
+
+    /// <summary>Verifies that callers of the retained parameterless overload get the default file location.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    /// <exception cref="MissingMethodException">The parameterless overload is missing.</exception>
+    [Test]
+    public async Task CreateBuilder_ObsoleteParameterlessOverload_UsesDefaultFileLocation()
+    {
+        // Bind the retained signature directly, as existing binaries do.
+        var method = typeof(CacheDatabase).GetMethod(nameof(CacheDatabase.CreateBuilder), Type.EmptyTypes)
+            ?? throw new MissingMethodException(nameof(CacheDatabase), nameof(CacheDatabase.CreateBuilder));
+        var createBuilder = method.CreateDelegate<Func<IAkavacheBuilder>>();
+
+        await Assert.That(createBuilder().FileLocationOption).IsEqualTo(FileLocationOption.Default);
+    }
+
+    /// <summary>Verifies that the retained overload honors an explicitly selected legacy file location.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    /// <exception cref="MissingMethodException">The file-location overload is missing.</exception>
+    [Test]
+    public async Task CreateBuilder_ObsoleteFileLocationOverload_UsesSelectedFileLocation()
+    {
+        var method = typeof(CacheDatabase).GetMethod(nameof(CacheDatabase.CreateBuilder), [typeof(FileLocationOption)])
+            ?? throw new MissingMethodException(nameof(CacheDatabase), nameof(CacheDatabase.CreateBuilder));
+        var createBuilder = method.CreateDelegate<Func<FileLocationOption, IAkavacheBuilder>>();
+
+        await Assert.That(createBuilder(FileLocationOption.Legacy).FileLocationOption).IsEqualTo(FileLocationOption.Legacy);
     }
 
     /// <summary>Verifies that WithLegacyFileLocation returns the builder for fluent chaining.</summary>
@@ -64,7 +91,7 @@ public class LegacyFileLocationTests
     public async Task WithLegacyFileLocation_ReturnsSameBuilder_ForFluentChaining()
     {
         // Arrange
-        var builder = CacheDatabase.CreateBuilder();
+        var builder = CacheDatabase.CreateBuilder(nameof(LegacyFileLocationTests));
 
         // Act
         var result = builder.WithLegacyFileLocation();

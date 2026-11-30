@@ -25,9 +25,6 @@ namespace Akavache.Sqlite3;
 /// </summary>
 internal interface ISqliteOperation
 {
-    /// <summary>Gets a value indicating whether this operation can be batched with adjacent writes into a single transaction by the worker loop.</summary>
-    bool IsCoalescable { get; }
-
     /// <summary>Executes the operation body against <paramref name="connection"/> on the worker thread.</summary>
     /// <param name="connection">The owning connection.</param>
     void Execute(SqlitePclRawConnection connection);

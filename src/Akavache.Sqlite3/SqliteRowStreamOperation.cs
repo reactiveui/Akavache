@@ -36,9 +36,6 @@ internal sealed class SqliteRowStreamOperation<T>(Action<SqlitePclRawConnection,
     private readonly SqliteRowObservable<T> _stream = stream;
 
     /// <inheritdoc/>
-    public bool IsCoalescable => false;
-
-    /// <inheritdoc/>
     public void Execute(SqlitePclRawConnection connection)
     {
         try

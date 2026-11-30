@@ -19,7 +19,7 @@ namespace Akavache.Settings.Tests;
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class SettingsStorageTests
+public partial class SettingsStorageTests
 {
     /// <summary>The key prefix handed to the storage fixtures under test.</summary>
     private const string StorageKeyPrefix = "test_prefix";

@@ -11,7 +11,7 @@ namespace Akavache.Integration.Tests;
 /// <summary>Tests for HttpExtensions covering null/empty argument validation and stream paths.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class HttpExtensionsTests
+public partial class HttpExtensionsTests
 {
     /// <summary>A well-formed absolute URL used wherever a test only needs a syntactically valid address.</summary>
     private const string SampleUrl = "https://example.com";

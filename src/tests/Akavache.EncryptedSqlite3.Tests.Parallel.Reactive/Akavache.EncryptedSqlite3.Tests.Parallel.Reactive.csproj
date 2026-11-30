@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CsCheck" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Akavache.HttpDownloader.Reactive\Akavache.HttpDownloader.Reactive.csproj" />
     <ProjectReference Include="..\..\Akavache.EncryptedSqlite3.Reactive\Akavache.EncryptedSqlite3.Reactive.csproj" />
     <ProjectReference Include="..\..\Akavache.SystemTextJson.Reactive\Akavache.SystemTextJson.Reactive.csproj" />

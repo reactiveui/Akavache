@@ -15,7 +15,7 @@ namespace Akavache.Tests;
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class SqliteBlobCacheHelperTests
+public partial class SqliteBlobCacheHelperTests
 {
     /// <summary>Payload of the entry stored in the V11 table for an untyped fallback read.</summary>
     private static readonly byte[] UntypedV11Payload = [10, 20, 30];

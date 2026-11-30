@@ -202,7 +202,7 @@ public class EncryptedSqliteOperationQueueCoverageTests
         }
     }
 
-    /// <summary>Enqueue after dispose — reply observable receives error, row stream completes empty.</summary>
+    /// <summary>Enqueue after disposal sends the error to both reply and row observers.</summary>
     /// <returns>A task.</returns>
     [Test]
     internal async Task Enqueue_AfterDispose_ReturnsErrorOrEmpty()
@@ -217,8 +217,8 @@ public class EncryptedSqliteOperationQueueCoverageTests
             var error = conn.Get("nonexistent", null, TimeProvider.System.GetUtcNow()).SubscribeGetError();
             await Assert.That(error).IsTypeOf<ObjectDisposedException>();
 
-            var keys = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).ToList().WaitForValue();
-            await Assert.That(keys).IsEmpty();
+            var streamError = conn.GetAllKeys(null, TimeProvider.System.GetUtcNow()).SubscribeGetError();
+            await Assert.That(streamError).IsTypeOf<ObjectDisposedException>();
         }
     }
 
@@ -556,7 +556,7 @@ public class EncryptedSqliteOperationQueueCoverageTests
                 var reply2 = new SqliteReplyObservable<int>();
                 var reply3 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new SqliteOperation<int>(static _ => FirstTransactionOpResult, reply1, coalescable: true),
                     new SqliteOperation<int>(static _ => SecondTransactionOpResult, reply2, coalescable: true),
@@ -596,7 +596,7 @@ public class EncryptedSqliteOperationQueueCoverageTests
                 var reply2 = new SqliteReplyObservable<int>();
                 var reply3 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new SqliteOperation<int>(static _ => FirstTransactionOpResult, reply1, coalescable: true),
                     new SqliteOperation<int>(static _ => throw new InvalidOperationException("mid-batch-boom"), reply2, coalescable: true),
@@ -630,7 +630,7 @@ public class EncryptedSqliteOperationQueueCoverageTests
         var reply2 = new SqliteReplyObservable<int>();
         var reply3 = new SqliteReplyObservable<int>();
 
-        var batch = new List<ISqliteOperation>
+        var batch = new List<ISqliteBatchOperation>
         {
             new SqliteOperation<int>(static _ => 1, reply1, coalescable: true),
             new SqliteOperation<int>(static _ => SecondOpResult, reply2, coalescable: true),
@@ -653,7 +653,7 @@ public class EncryptedSqliteOperationQueueCoverageTests
     [Test]
     internal async Task FailAllOps_EmptyBatch_IsNoOp()
     {
-        var batch = new List<ISqliteOperation>();
+        var batch = new List<ISqliteBatchOperation>();
 
         SqliteOperationQueue.FailAllOps(batch);
 
@@ -727,7 +727,7 @@ public class EncryptedSqliteOperationQueueCoverageTests
                     },
                     reply,
                     coalescable: true);
-                var batch = new List<ISqliteOperation> { op };
+                var batch = new List<ISqliteBatchOperation> { op };
 
                 // startIndex == batch.Count means nothing to replay.
                 SqliteOperationQueue.ReplayRemainingOps(conn, batch, startIndex: 1);
@@ -760,7 +760,7 @@ public class EncryptedSqliteOperationQueueCoverageTests
                 var reply1 = new SqliteReplyObservable<int>();
                 var reply2 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new SqliteOperation<int>(static _ => 0, reply0, coalescable: true),
                     new SqliteOperation<int>(static _ => throw new InvalidOperationException("replay-boom"), reply1, coalescable: true),
@@ -789,9 +789,9 @@ public class EncryptedSqliteOperationQueueCoverageTests
     /// <param name="executed">Flags, one per operation, set when that operation runs.</param>
     /// <param name="replies">Reply observables, one per operation.</param>
     /// <returns>The batch, in index order.</returns>
-    private static List<ISqliteOperation> CreateIndexRecordingBatch(bool[] executed, SqliteReplyObservable<int>[] replies)
+    private static List<ISqliteBatchOperation> CreateIndexRecordingBatch(bool[] executed, SqliteReplyObservable<int>[] replies)
     {
-        var batch = new List<ISqliteOperation>(replies.Length);
+        var batch = new List<ISqliteBatchOperation>(replies.Length);
         for (var i = 0; i < replies.Length; i++)
         {
             var index = i;

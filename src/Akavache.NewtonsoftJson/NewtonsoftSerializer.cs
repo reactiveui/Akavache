@@ -71,9 +71,10 @@ public class NewtonsoftSerializer : ISerializer
             return false;
         }
 
-        // Check if this looks like JSON instead.
+        // A complete BSON frame can start with the same byte as a JSON opener.
         var firstChar = data[4];
-        return firstChar is not ((byte)'{' or (byte)'[' or (byte)'"') && !BinaryHelpers.StartsWithJsonOpener(data);
+        return firstChar is not ((byte)'{' or (byte)'[' or (byte)'"')
+            && ((documentLength == data.Length && data[^1] == 0) || !BinaryHelpers.StartsWithJsonOpener(data));
     }
 
     /// <inheritdoc/>
@@ -89,7 +90,8 @@ public class NewtonsoftSerializer : ISerializer
         // Automatic format detection - try the expected format first.
         // DeserializeBsonFormat is exception-safe and returns default on failure, so no
         // wrapping try/catch is needed here.
-        if (UseBsonFormat || IsPotentialBsonData(bytes))
+        var potentialBson = IsPotentialBsonData(bytes);
+        if (UseBsonFormat || potentialBson)
         {
             var bsonResult = DeserializeBsonFormat<T>(bytes);
             if (bsonResult is not null || typeof(T).IsValueType)
@@ -104,6 +106,12 @@ public class NewtonsoftSerializer : ISerializer
             using var stream = ReadOnlyMemoryStreamCompat.OpenRead(bytes);
             using StreamReader textReader = new(stream);
             var serializer = JsonSerializer.Create(GetEffectiveSettings());
+            if (potentialBson)
+            {
+                // A damaged BSON frame can start with a byte that parses as a JSON scalar.
+                serializer.CheckAdditionalContent = true;
+            }
+
             return (T?)serializer.Deserialize(textReader, typeof(T));
         }
         catch
@@ -192,7 +200,8 @@ public class NewtonsoftSerializer : ISerializer
         try
         {
             var serializer = GetSerializer();
-            using BsonDataReader reader = new(ReadOnlyMemoryStreamCompat.OpenRead(bytes));
+            using var binaryReader = new BoundedBsonBinaryReader(ReadOnlyMemoryStreamCompat.OpenRead(bytes));
+            using BsonDataReader reader = new(binaryReader) { CloseInput = false };
 
             var forcedDateTimeKind = ForcedDateTimeKind;
             if (forcedDateTimeKind.HasValue)
@@ -207,7 +216,8 @@ public class NewtonsoftSerializer : ISerializer
             }
             catch
             {
-                using BsonDataReader reader2 = new(ReadOnlyMemoryStreamCompat.OpenRead(bytes));
+                using var fallbackReader = new BoundedBsonBinaryReader(ReadOnlyMemoryStreamCompat.OpenRead(bytes));
+                using BsonDataReader reader2 = new(fallbackReader) { CloseInput = false };
                 if (forcedDateTimeKind.HasValue)
                 {
                     reader2.DateTimeKindHandling = forcedDateTimeKind.Value;

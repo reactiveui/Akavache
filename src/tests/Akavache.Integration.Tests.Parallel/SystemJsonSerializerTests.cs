@@ -13,7 +13,7 @@ namespace Akavache.Integration.Tests;
 /// <summary>Tests for SystemJsonSerializer covering all paths including JsonTypeInfo AOT-safe overloads.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class SystemJsonSerializerTests
+public partial class SystemJsonSerializerTests
 {
     /// <summary>Payload value carried through the reflection-based round trip.</summary>
     private const int RoundTripValue = 42;

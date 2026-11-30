@@ -11,7 +11,7 @@ namespace Akavache.Tests;
 /// <summary>Tests for <see cref="SqliteReplyObservable{T}"/> covering idempotent set, late subscribe, replay, and single-subscriber enforcement.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class SqliteReplyObservableTests
+public partial class SqliteReplyObservableTests
 {
     /// <summary>Calling SetResult a second time after an initial SetResult is a no-op; the subscriber receives only the first value.</summary>
     /// <returns>A task.</returns>

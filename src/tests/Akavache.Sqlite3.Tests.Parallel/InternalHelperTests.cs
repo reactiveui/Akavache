@@ -239,7 +239,7 @@ public class InternalHelperTests
     }
 
     // ── SqliteOperation ────────────────────────────────────────────────────
-    /// <summary>An operation created with coalescable=true reports <see cref="ISqliteOperation.IsCoalescable"/> as true.</summary>
+    /// <summary>An operation created with coalescable=true can join a transaction batch.</summary>
     /// <returns>A task.</returns>
     [Test]
     public async Task SqliteOperation_CoalescableTrue_ReportsIsCoalescable()
@@ -249,7 +249,7 @@ public class InternalHelperTests
         await Assert.That(op.IsCoalescable).IsTrue();
     }
 
-    /// <summary>An operation created with coalescable=false reports <see cref="ISqliteOperation.IsCoalescable"/> as false.</summary>
+    /// <summary>An operation created with coalescable=false runs outside a transaction batch.</summary>
     /// <returns>A task.</returns>
     [Test]
     public async Task SqliteOperation_CoalescableFalse_ReportsNotCoalescable()
@@ -265,8 +265,8 @@ public class InternalHelperTests
     public async Task SqliteRowStreamOperation_IsNeverCoalescable()
     {
         var stream = new SqliteRowObservable<int>();
-        var op = new SqliteRowStreamOperation<int>(static (_, _, _) => { }, stream);
-        await Assert.That(op.IsCoalescable).IsFalse();
+        ISqliteOperation op = new SqliteRowStreamOperation<int>(static (_, _, _) => { }, stream);
+        await Assert.That(op is ISqliteBatchOperation).IsFalse();
     }
 
     /// <summary>A <see cref="SqliteShutdownOperation"/> is never coalescable.</summary>
@@ -274,8 +274,8 @@ public class InternalHelperTests
     [Test]
     public async Task SqliteShutdownOperation_IsNeverCoalescable()
     {
-        var op = new SqliteShutdownOperation(static _ => { });
-        await Assert.That(op.IsCoalescable).IsFalse();
+        ISqliteOperation op = new SqliteShutdownOperation(static _ => { });
+        await Assert.That(op is ISqliteBatchOperation).IsFalse();
     }
 
     // ── SqliteOperation.Fail ───────────────────────────────────────────────

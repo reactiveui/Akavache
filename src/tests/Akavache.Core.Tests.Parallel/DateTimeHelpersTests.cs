@@ -16,7 +16,7 @@ namespace Akavache.Tests;
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class DateTimeHelpersTests
+public partial class DateTimeHelpersTests
 {
     /// <summary>Year of the sample timestamps these tests round-trip through the helpers.</summary>
     private const int SampleYear = 2025;
