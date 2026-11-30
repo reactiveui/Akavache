@@ -3,26 +3,41 @@
 // See the LICENSE file in the project root for full license information.
 
 #if REACTIVE_SHIM
-namespace Akavache.Reactive.Tests;
+namespace Akavache.Reactive.Tests.Helpers;
 #else
-namespace Akavache.Tests;
+namespace Akavache.Tests.Helpers;
 #endif
 
 /// <summary>
 /// Reference model of the blob cache contract. It applies the same generated commands as the cache
 /// under test and writes a transcript line for each, so the two transcripts can be compared.
 /// </summary>
-internal sealed class SqliteBlobCacheModel
+internal sealed class BlobCacheModel
 {
     /// <summary>The stored rows by key.</summary>
     private readonly Dictionary<string, Row> _rows = [with(StringComparer.Ordinal)];
 
-    /// <summary>Initializes a new instance of the <see cref="SqliteBlobCacheModel"/> class.</summary>
+    /// <summary>Whether typed single-key reads and invalidation match only entries of that type.</summary>
+    private readonly bool _typedKeyOperationsFilterByType;
+
+    /// <summary>Initializes a new instance of the <see cref="BlobCacheModel"/> class.</summary>
     /// <param name="clock">The model's own clock, advanced in step with the cache's clock.</param>
-    internal SqliteBlobCacheModel(SqliteBlobCacheModelClock clock) => Clock = clock;
+    internal BlobCacheModel(BlobCacheModelClock clock)
+        : this(clock, typedKeyOperationsFilterByType: true)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="BlobCacheModel"/> class.</summary>
+    /// <param name="clock">The model's own clock, advanced in step with the cache's clock.</param>
+    /// <param name="typedKeyOperationsFilterByType">Whether typed key reads and invalidation only match that type, as SQLite does.</param>
+    internal BlobCacheModel(BlobCacheModelClock clock, bool typedKeyOperationsFilterByType)
+    {
+        Clock = clock;
+        _typedKeyOperationsFilterByType = typedKeyOperationsFilterByType;
+    }
 
     /// <summary>Gets the model's clock.</summary>
-    internal SqliteBlobCacheModelClock Clock { get; }
+    internal BlobCacheModelClock Clock { get; }
 
     /// <summary>Maps a generated type index to a type name.</summary>
     /// <param name="typeIndex">The type index.</param>
@@ -51,8 +66,24 @@ internal sealed class SqliteBlobCacheModel
         CacheCommandKind.Insert or CacheCommandKind.InsertBulk => ApplyInsert(command),
         CacheCommandKind.GetOne or CacheCommandKind.GetMany or CacheCommandKind.GetAll or CacheCommandKind.GetAllKeys => ApplyRead(command),
         CacheCommandKind.Invalidate or CacheCommandKind.InvalidateAll or CacheCommandKind.UpdateExpiration => ApplyChange(command),
-        CacheCommandKind.Vacuum => "ok",
+        CacheCommandKind.Vacuum => ApplyVacuum(),
         _ => ApplyAdvance(command),
+    };
+
+    /// <summary>Looks up the creation time of a row that has not been removed.</summary>
+    /// <param name="key">The cache key.</param>
+    /// <returns>The stored creation time, if any.</returns>
+    internal DateTimeOffset? CreatedAt(string key) => _rows.TryGetValue(key, out var row) ? row.Created : null;
+
+    /// <summary>Checks whether the read examines the key.</summary>
+    /// <param name="command">The read command.</param>
+    /// <param name="key">The candidate key.</param>
+    /// <returns>Whether the read examines the row.</returns>
+    private static bool ExaminesKey(CacheCommand command, string key) => command.Kind switch
+    {
+        CacheCommandKind.GetOne => command.Keys[0] == key,
+        CacheCommandKind.GetMany => command.Keys.Contains(key),
+        _ => true,
     };
 
     /// <summary>Stores a row for each key the command carries, replacing any existing row.</summary>
@@ -77,7 +108,21 @@ internal sealed class SqliteBlobCacheModel
     private string ApplyRead(CacheCommand command)
     {
         var typeName = TypeNameOf(command.TypeIndex);
-        var visible = VisibleRows().Where(row => !command.Typed || row.Value.TypeName == typeName).ToList();
+        var byType = command.Typed && (_typedKeyOperationsFilterByType || command.Kind is CacheCommandKind.GetAll or CacheCommandKind.GetAllKeys);
+        var candidates = _rows.Where(row => !byType || row.Value.TypeName == typeName).ToList();
+        if (!_typedKeyOperationsFilterByType)
+        {
+            // In-memory reads evict expired rows they examined. SQLite reads only filter them.
+            foreach (var row in candidates)
+            {
+                if (row.Value.Expires <= Clock.Now && ExaminesKey(command, row.Key))
+                {
+                    _ = _rows.Remove(row.Key);
+                }
+            }
+        }
+
+        var visible = candidates.Where(row => row.Value.Expires is null || row.Value.Expires > Clock.Now);
 
         switch (command.Kind)
         {
@@ -109,7 +154,7 @@ internal sealed class SqliteBlobCacheModel
     /// <returns>The transcript line.</returns>
     private string ApplyChange(CacheCommand command)
     {
-        var typeName = command.Typed ? TypeNameOf(command.TypeIndex) : null;
+        var typeName = TypeFilterFor(command);
         var targets = command.Kind == CacheCommandKind.InvalidateAll
             ? [.. _rows.Keys]
             : command.Keys.Take(command.Bulk ? command.Keys.Count : 1).ToList();
@@ -135,6 +180,15 @@ internal sealed class SqliteBlobCacheModel
         return "ok";
     }
 
+    /// <summary>Returns the type name a removal or expiry change must match, or <see langword="null"/> for any type.</summary>
+    /// <param name="command">The command.</param>
+    /// <returns>The type filter.</returns>
+    private string? TypeFilterFor(CacheCommand command)
+    {
+        var ignoresType = command.Kind == CacheCommandKind.Invalidate && !_typedKeyOperationsFilterByType;
+        return command.Typed && !ignoresType ? TypeNameOf(command.TypeIndex) : null;
+    }
+
     /// <summary>Moves the model's clock forward.</summary>
     /// <param name="command">The advance command.</param>
     /// <returns>The transcript line.</returns>
@@ -144,12 +198,20 @@ internal sealed class SqliteBlobCacheModel
         return "ok";
     }
 
-    /// <summary>Returns the rows that are not expired at the model's current time.</summary>
-    /// <returns>The visible rows.</returns>
-    private IEnumerable<KeyValuePair<string, Row>> VisibleRows()
+    /// <summary>Removes expired rows, including the cutoff for the in-memory cache only.</summary>
+    /// <returns>The transcript line.</returns>
+    private string ApplyVacuum()
     {
-        var now = Clock.Now;
-        return _rows.Where(row => row.Value.Expires is null || row.Value.Expires.Value > now);
+        var expired = _typedKeyOperationsFilterByType
+            ? _rows.Where(row => row.Value.Expires < Clock.Now)
+            : _rows.Where(row => row.Value.Expires <= Clock.Now);
+        var keys = expired.Select(static row => row.Key).ToList();
+        foreach (var key in keys)
+        {
+            _ = _rows.Remove(key);
+        }
+
+        return "ok";
     }
 
     /// <summary>A stored row in the model.</summary>

@@ -3,17 +3,17 @@
 // See the LICENSE file in the project root for full license information.
 
 #if REACTIVE_SHIM
-namespace Akavache.Reactive.Tests;
+namespace Akavache.Reactive.Tests.Helpers;
 #else
-namespace Akavache.Tests;
+namespace Akavache.Tests.Helpers;
 #endif
 
 /// <summary>A clock the property tests move by hand, always reporting UTC.</summary>
-internal sealed class SqliteBlobCacheModelClock : TimeProvider
+internal sealed class BlobCacheModelClock : TimeProvider
 {
-    /// <summary>Initializes a new instance of the <see cref="SqliteBlobCacheModelClock"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="BlobCacheModelClock"/> class.</summary>
     /// <param name="start">The starting instant.</param>
-    public SqliteBlobCacheModelClock(DateTimeOffset start) => Now = start;
+    public BlobCacheModelClock(DateTimeOffset start) => Now = start;
 
     /// <inheritdoc/>
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;

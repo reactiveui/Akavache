@@ -3,9 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 #if REACTIVE_SHIM
-namespace Akavache.Reactive.Tests;
+namespace Akavache.Reactive.Tests.Helpers;
 #else
-namespace Akavache.Tests;
+namespace Akavache.Tests.Helpers;
 #endif
 
 /// <summary>One generated blob cache command.</summary>
@@ -69,6 +69,10 @@ internal sealed record CacheCommand(
         ExpirySoon => now + TimeSpan.FromSeconds(SoonSeconds),
         _ => now + TimeSpan.FromDays(1),
     };
+
+    /// <summary>Describes the command for failure messages, listing the keys that records print only as a type name.</summary>
+    /// <returns>The description.</returns>
+    internal string Describe() => $"{Kind} keys=[{string.Join(',', Keys)}] type={TypeIndex} bulk={Bulk} expiry={ExpiryMode} seed={Seed}";
 
     /// <summary>Builds the payload for the key at the given position, sometimes empty.</summary>
     /// <param name="index">The position of the key in the command.</param>

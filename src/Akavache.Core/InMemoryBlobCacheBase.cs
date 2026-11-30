@@ -86,6 +86,9 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
                 {
                     foreach (var pair in keyValuePairs)
                     {
+                        // An untyped write replaces a typed entry, so the key must leave its type bucket
+                        // or GetAll(type) would keep returning the untyped bytes.
+                        RemoveKeyFromTypeIndexFast(_typeIndex, _keyToType, pair.Key);
                         _cache[pair.Key] = new(pair.Key, TypeName: null, pair.Value, Scheduler.Now, absoluteExpiration);
                     }
                 }
@@ -109,6 +112,8 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
                 {
                     lock (_lock)
                     {
+                        // Same reason as the bulk overload: leave the old type bucket.
+                        RemoveKeyFromTypeIndexFast(_typeIndex, _keyToType, key);
                         _cache[key] = new(key, TypeName: null, data, Scheduler.Now, absoluteExpiration);
                     }
 
@@ -228,11 +233,8 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
                         {
                             _ = _cache.Remove(key);
 
-                            // Remove from type indexes.
-                            foreach (var kvp in _typeIndex)
-                            {
-                                _ = kvp.Value.Remove(key);
-                            }
+                            // Remove from the type index and the reverse map so neither keeps a stale bucket.
+                            RemoveKeyFromTypeIndexFast(_typeIndex, _keyToType, key);
 
                             throw new KeyNotFoundException($"The given key '{key}' was not present in the cache.");
                         }
@@ -297,7 +299,7 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
                         foreach (var expiredKey in expiredKeys)
                         {
                             _ = _cache.Remove(expiredKey);
-                            _ = keys.Remove(expiredKey);
+                            RemoveKeyFromTypeIndexFast(_typeIndex, _keyToType, expiredKey);
                         }
 
                         return result;
@@ -334,6 +336,7 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
                         foreach (var expiredKey in expiredKeys)
                         {
                             _ = _cache.Remove(expiredKey);
+                            RemoveKeyFromTypeIndexFast(_typeIndex, _keyToType, expiredKey);
                         }
 
                         return validKeys;
@@ -379,7 +382,7 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
                         foreach (var expiredKey in expiredKeys)
                         {
                             _ = _cache.Remove(expiredKey);
-                            _ = keys.Remove(expiredKey);
+                            RemoveKeyFromTypeIndexFast(_typeIndex, _keyToType, expiredKey);
                         }
 
                         return validKeys;

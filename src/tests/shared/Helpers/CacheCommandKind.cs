@@ -3,9 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 #if REACTIVE_SHIM
-namespace Akavache.Reactive.Tests;
+namespace Akavache.Reactive.Tests.Helpers;
 #else
-namespace Akavache.Tests;
+namespace Akavache.Tests.Helpers;
 #endif
 
 /// <summary>The kinds of blob cache command the model-based property tests generate.</summary>
