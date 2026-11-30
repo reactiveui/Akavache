@@ -15,7 +15,7 @@ namespace Akavache.Tests;
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class BinaryHelpersTests
+public partial class BinaryHelpersTests
 {
     /// <summary>How many pseudo-random vectors each round-trip comparison against <see cref="BitConverter"/> generates.</summary>
     private const int RandomizedVectorCount = 100;
