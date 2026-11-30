@@ -134,9 +134,12 @@ internal sealed class InMemoryAkavacheConnection : IAkavacheConnection
         {
             ThrowIfDisposed();
             var rows = new List<CacheEntry>(keys.Count);
+
+            // The SQLite query matches each stored row once, so a key listed twice must not repeat its row.
+            var seen = new HashSet<string>(StringComparer.Ordinal);
             for (var i = 0; i < keys.Count; i++)
             {
-                if (!_store.TryGetValue(keys[i], out var entry))
+                if (!seen.Add(keys[i]) || !_store.TryGetValue(keys[i], out var entry))
                 {
                     continue;
                 }

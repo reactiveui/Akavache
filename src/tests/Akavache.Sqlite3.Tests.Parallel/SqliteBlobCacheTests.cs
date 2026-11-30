@@ -17,7 +17,7 @@ namespace Akavache.Tests;
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [InheritsTests]
-public class SqliteBlobCacheTests : BlobCacheTestsBase
+public partial class SqliteBlobCacheTests : BlobCacheTestsBase
 {
     /// <inheritdoc/>
     protected override IBlobCache CreateBlobCache(string path, ISerializer serializer) =>
