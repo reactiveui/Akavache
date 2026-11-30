@@ -13,7 +13,7 @@ namespace Akavache.Tests;
 /// <summary>Tests for RequestCache functionality.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class RequestCacheTests
+public partial class RequestCacheTests
 {
     /// <summary>Key reused across the RemoveRequest assertions.</summary>
     private const string RemoveRequestKey = "remove_test";
