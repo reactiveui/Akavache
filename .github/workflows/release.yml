@@ -12,6 +12,12 @@ on:
           - minor
           - major
 
+      version:
+        description: 'Optional exact version to release, for example 10.4.0. When set it is used instead of the release level.'
+        required: false
+        type: string
+        default: ''
+
       sourceRef:
         description: 'Optional git ref (tag/branch/SHA) to release from. Leave blank to release from this branch (normally main).'
         required: false
@@ -30,7 +36,8 @@ jobs:
       solutionFile: Akavache.slnx
       installWorkloads: true
       minverMinimumMajorMinor: '12.1'
-      bump: ${{ inputs.bump }}
+      bump: ${{ inputs.version == '' && inputs.bump || '' }}
+      versionOverride: ${{ inputs.version }}
       sourceRef: ${{ inputs.sourceRef }}
     secrets:
       CERTUM_USER_ID: ${{ secrets.CERTUM_USER_ID }}
