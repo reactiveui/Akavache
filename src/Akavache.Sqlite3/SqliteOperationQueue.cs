@@ -127,8 +127,7 @@ internal sealed class SqliteOperationQueue : IDisposable
         Action commit,
         Action rollback)
     {
-        var failedIndex = -1;
-        Exception? batchError = null;
+        var failed = false;
         try
         {
             begin();
@@ -136,41 +135,46 @@ internal sealed class SqliteOperationQueue : IDisposable
             {
                 try
                 {
-                    batch[i].Execute(connection);
+                    batch[i].ExecuteStaged(connection);
                 }
-                catch (Exception ex)
+                catch
                 {
-                    failedIndex = i;
-                    batchError = ex;
+                    failed = true;
                     break;
                 }
             }
 
-            if (batchError is null)
+            if (failed)
             {
-                commit();
+                rollback();
             }
             else
             {
-                rollback();
+                commit();
             }
         }
         catch
         {
-            // COMMIT or structural failure — rollback and fail everything.
+            // COMMIT or structural failure — rollback and fail everything. No reply has been
+            // published yet, so none can have reported success for writes that were discarded.
             rollback();
             FailAllOps(batch);
             return;
         }
 
-        if (batchError is null)
+        if (failed)
         {
+            // The rollback discarded the writes of the ops that ran before the failure, and nobody
+            // has been told about them yet. Replay the whole batch individually so each op reports
+            // its own outcome and its writes persist.
+            ReplayRemainingOps(connection, batch, 0);
             return;
         }
 
-        // The faulted op already received its error via Execute → catch in its own
-        // SqliteOperation<T>.Execute. Replay the remainder individually.
-        ReplayRemainingOps(connection, batch, failedIndex + 1);
+        for (var i = 0; i < batch.Count; i++)
+        {
+            batch[i].PublishStaged();
+        }
     }
 
     /// <summary>Fails all operations in a batch with an <see cref="InvalidOperationException"/>. Used when COMMIT or structural failure makes the entire batch unrecoverable.</summary>
@@ -349,8 +353,12 @@ internal sealed class SqliteOperationQueue : IDisposable
                     continue;
                 }
 
-                // Start a coalesced batch — peek ahead for additional coalescable ops.
-                ExecuteCoalescedBatch(op);
+                // Start a coalesced batch — peek ahead for additional coalescable ops. A shutdown
+                // op pulled in by the look-ahead ends the worker just like one dequeued here.
+                if (ExecuteCoalescedBatch(op))
+                {
+                    return;
+                }
             }
 
             // Drain anything that raced in after the shutdown op was posted.
@@ -370,16 +378,26 @@ internal sealed class SqliteOperationQueue : IDisposable
     /// each op's reply observable individually.
     /// </summary>
     /// <param name="first">The first coalescable operation, already dequeued from the inbox.</param>
-    internal void ExecuteCoalescedBatch(ISqliteOperation first)
+    /// <returns><see langword="true"/> when a shutdown operation ran as part of this call and the worker must stop.</returns>
+    internal bool ExecuteCoalescedBatch(ISqliteOperation first)
     {
         // Fast path: no siblings waiting — run the single op without transaction wrapper.
         if (!_inbox.TryTake(out var second))
         {
             first.Execute(_connection);
-            return;
+            return false;
         }
 
-        // We have at least two ops — collect the batch.
+        // The second op is not known to be coalescable: a shutdown or row-stream op taken here must
+        // not join the transaction (shutdown's Execute is a no-op, so its last will would be lost).
+        if (!second.IsCoalescable)
+        {
+            _afterBatch = second;
+            first.Execute(_connection);
+            return RunAfterBatch();
+        }
+
+        // We have at least two coalescable ops — collect the batch.
         _batchBuffer.Clear();
         _batchBuffer.Add(first);
         _batchBuffer.Add(second);
@@ -400,15 +418,16 @@ internal sealed class SqliteOperationQueue : IDisposable
         ExecuteBatchInTransaction(_connection, _batchBuffer);
 
         _batchBuffer.Clear();
-        RunAfterBatch();
+        return RunAfterBatch();
     }
 
     /// <summary>Runs the stashed non-coalescable op (if any) that broke the current batch, then clears the slot.</summary>
-    internal void RunAfterBatch()
+    /// <returns><see langword="true"/> when the stashed op was the shutdown operation, so the worker must stop consuming.</returns>
+    internal bool RunAfterBatch()
     {
         if (_afterBatch is null)
         {
-            return;
+            return false;
         }
 
         var op = _afterBatch;
@@ -420,10 +439,10 @@ internal sealed class SqliteOperationQueue : IDisposable
 
             // Drain leftovers the same way the main loop does after a shutdown op.
             DrainLeftovers(_inbox);
+            return true;
         }
-        else
-        {
-            op.Execute(_connection);
-        }
+
+        op.Execute(_connection);
+        return false;
     }
 }

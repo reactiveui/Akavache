@@ -32,6 +32,9 @@ internal sealed class SqliteOperation<T> : ISqliteOperation
     /// <summary>One-shot reply observable the worker signals on completion or failure.</summary>
     private readonly SqliteReplyObservable<T> _reply;
 
+    /// <summary>The result of <see cref="ExecuteStaged"/>, held until <see cref="PublishStaged"/> delivers it.</summary>
+    private T? _stagedResult;
+
     /// <summary>Initializes a new instance of the <see cref="SqliteOperation{T}"/> class.</summary>
     /// <param name="body">The work to run.</param>
     /// <param name="reply">The reply observable to signal on completion.</param>
@@ -59,6 +62,13 @@ internal sealed class SqliteOperation<T> : ISqliteOperation
             _reply.SetError(ex);
         }
     }
+
+    /// <inheritdoc/>
+    public void ExecuteStaged(SqlitePclRawConnection connection) => _stagedResult = _body(connection);
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void PublishStaged() => _reply.SetResult(_stagedResult!);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

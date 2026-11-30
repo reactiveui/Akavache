@@ -523,14 +523,13 @@ public class SqliteOperationQueueBatchExecutionTests
     }
 
     /// <summary>
-    /// When commit throws, the ops have already executed (their reply.SetResult
-    /// was called). FailAllOps calling reply.SetError is a no-op on
-    /// already-completed replies. Verifies rollback was called and that the
-    /// already-set results remain accessible.
+    /// When commit throws, the ops have executed but their results are still held,
+    /// so FailAllOps reports the failure to every reply. Verifies rollback was called
+    /// and that no reply claims success for writes that were discarded.
     /// </summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task ExecuteBatchInTransaction_CommitThrows_AlreadyExecutedOpsKeepResults()
+    public async Task ExecuteBatchInTransaction_CommitThrows_FailsEveryOp()
     {
         using (Utility.WithEmptyDirectory(out var path))
         {
@@ -559,13 +558,10 @@ public class SqliteOperationQueueBatchExecutionTests
 
                 await Assert.That(rollbackCalled).IsTrue();
 
-                // Ops already executed, so their results were set before the
-                // commit threw. FailAllOps is a no-op on them.
-                var val1 = reply1.SubscribeGetValue();
-                await Assert.That(val1).IsEqualTo(FirstOpResult);
-
-                var val2 = reply2.SubscribeGetValue();
-                await Assert.That(val2).IsEqualTo(SecondOpResult);
+                // Results are held until the commit succeeds, so a failed commit
+                // fails every op instead of reporting success for discarded writes.
+                await Assert.That(reply1.SubscribeGetError()).IsTypeOf<InvalidOperationException>();
+                await Assert.That(reply2.SubscribeGetError()).IsTypeOf<InvalidOperationException>();
             }
             finally
             {
@@ -619,14 +615,20 @@ public class SqliteOperationQueueBatchExecutionTests
             reply,
             coalescable: true);
 
-    /// <summary>An <see cref="ISqliteOperation"/> whose Execute throws for testing batch error paths.</summary>
+    /// <summary>An <see cref="ISqliteOperation"/> whose staged execution throws for testing batch error paths.</summary>
     private sealed class ThrowingOperation : ISqliteOperation
     {
         /// <inheritdoc/>
         public bool IsCoalescable => true;
 
         /// <inheritdoc/>
-        public void Execute(SqlitePclRawConnection connection) =>
+        public void Execute(SqlitePclRawConnection connection)
+        {
+            // A real operation reports its own failure to its reply here and never throws, so the replay does not propagate.
+        }
+
+        /// <inheritdoc/>
+        public void ExecuteStaged(SqlitePclRawConnection connection) =>
             throw new InvalidOperationException("ThrowingOperation");
 
         /// <inheritdoc/>

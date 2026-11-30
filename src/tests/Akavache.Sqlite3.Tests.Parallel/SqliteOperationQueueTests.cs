@@ -16,7 +16,7 @@ namespace Akavache.Tests;
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
 [NotInParallel("SqliteOperationQueue")]
-public class SqliteOperationQueueTests
+public partial class SqliteOperationQueueTests
 {
     /// <summary>The result a queued operation's body hands back, distinct from default so a miss is visible.</summary>
     private const int OperationResult = 42;

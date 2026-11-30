@@ -32,6 +32,20 @@ internal interface ISqliteOperation
     /// <param name="connection">The owning connection.</param>
     void Execute(SqlitePclRawConnection connection);
 
+    /// <summary>
+    /// Runs the operation inside a batch transaction without telling the caller yet. The outcome is
+    /// held until <see cref="PublishStaged"/>, so a failed commit cannot contradict a reply that
+    /// already reported success. Operations that never join a batch just run normally.
+    /// </summary>
+    /// <param name="connection">The owning connection.</param>
+    void ExecuteStaged(SqlitePclRawConnection connection) => Execute(connection);
+
+    /// <summary>Delivers the outcome held by <see cref="ExecuteStaged"/> once the batch has committed.</summary>
+    void PublishStaged()
+    {
+        // Operations that never join a batch hold nothing staged, so there is nothing to deliver.
+    }
+
     /// <summary>Fails any pending reply observable for this operation — invoked when the queue is torn down before the operation ran.</summary>
     /// <param name="error">The exception to report to the waiting subscriber.</param>
     void Fail(Exception error);
