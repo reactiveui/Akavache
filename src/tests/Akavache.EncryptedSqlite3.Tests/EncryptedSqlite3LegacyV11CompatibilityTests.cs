@@ -70,17 +70,19 @@ public class EncryptedSqlite3LegacyV11CompatibilityTests
         await Assert.That(rekeyedFetch).IsEquivalentTo(payload);
     }
 
-    /// <summary>A wrong password must still fail loudly — the legacy fallback should not silently mask a genuine key error.</summary>
-    /// <returns>A task representing the async test.</returns>
+    /// <summary>A wrong password fails without exposing the key or altering the legacy database.</summary>
+    /// <param name="cancellationToken">Cancels the cache read.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task LegacyFallbackDoesNotMaskWrongPassword()
+    public async Task LegacyFallbackDoesNotMaskWrongPassword(CancellationToken cancellationToken)
     {
         using var dir = Utility.WithEmptyDirectory(out var tempDir);
         var path = Path.Combine(tempDir, "v11.db");
         const string correctPassword = "correct-horse-battery-staple";
         const string wrongPassword = "definitely-not-it";
 
-        SeedSqlCipher4Database(path, correctPassword, key: "k", value: [1]);
+        byte[] payload = [1];
+        SeedSqlCipher4Database(path, correctPassword, key: "k", payload);
 
         SystemJsonSerializer serializer = new();
         var ex = Assert.Throws<AkavacheSqliteException>(() =>
@@ -92,6 +94,11 @@ public class EncryptedSqlite3LegacyV11CompatibilityTests
         // The legacy fallback re-validates page 1 with the supplied password and
         // surfaces the same SQLITE_NOTADB the modern path would have raised.
         await Assert.That(ex.ResultCode).IsEqualTo(SQLITE_NOTADB);
+        await Assert.That(ex.Message).DoesNotContain(wrongPassword);
+
+        using EncryptedSqliteBlobCache reopened = new(path, correctPassword, serializer, ImmediateSequencer.Instance);
+        var value = await Signal.ToTask(reopened.Get("k"), cancellationToken);
+        await Assert.That(value).IsEquivalentTo(payload);
     }
 
     /// <summary>

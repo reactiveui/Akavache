@@ -262,13 +262,13 @@ public partial class SqliteOperationQueueTests
     }
 
     // ── SqliteShutdownOperation ───────────────────────────────────────────
-    /// <summary>The <see cref="SqliteShutdownOperation.IsCoalescable"/> property returns false.</summary>
+    /// <summary>The shutdown callback cannot be staged inside a transaction batch.</summary>
     /// <returns>A task.</returns>
     [Test]
     internal async Task SqliteShutdownOperation_IsNotCoalescable()
     {
-        var op = new SqliteShutdownOperation(static _ => { });
-        await Assert.That(op.IsCoalescable).IsFalse();
+        ISqliteOperation op = new SqliteShutdownOperation(static _ => { });
+        await Assert.That(op is ISqliteBatchOperation).IsFalse();
     }
 
     /// <summary>The <see cref="SqliteShutdownOperation.Execute"/> method is a no-op.</summary>

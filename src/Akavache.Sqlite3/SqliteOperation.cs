@@ -24,7 +24,7 @@ namespace Akavache.Sqlite3;
 /// exception) to the one-shot reply observable.
 /// </summary>
 /// <typeparam name="T">The result type produced by the body.</typeparam>
-internal sealed class SqliteOperation<T> : ISqliteOperation
+internal sealed class SqliteOperation<T> : ISqliteBatchOperation
 {
     /// <summary>The caller-supplied work to run against the owning connection.</summary>
     private readonly Func<SqlitePclRawConnection, T> _body;

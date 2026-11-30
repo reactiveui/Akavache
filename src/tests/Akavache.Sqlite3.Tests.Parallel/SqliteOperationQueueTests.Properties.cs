@@ -77,7 +77,7 @@ public partial class SqliteOperationQueueTests
                             _ = await RecordingObserver<RxVoid>.RunAsync(conn.CreateSchema());
 
                             var observers = new RecordingObserver<int>[count];
-                            var batch = new List<ISqliteOperation>(count);
+                            var batch = new List<ISqliteBatchOperation>(count);
                             for (var i = 0; i < count; i++)
                             {
                                 var reply = new SqliteReplyObservable<int>();
@@ -391,7 +391,7 @@ public partial class SqliteOperationQueueTests
         var rollbacks = 0;
 
         var observers = new RecordingObserver<int>[count];
-        var batch = new List<ISqliteOperation>(count);
+        var batch = new List<ISqliteBatchOperation>(count);
         for (var i = 0; i < count; i++)
         {
             var reply = new SqliteReplyObservable<int>();
@@ -631,7 +631,7 @@ public partial class SqliteOperationQueueTests
     }
 
     /// <summary>Counts executions without publishing a result.</summary>
-    private sealed class CountingOperation : ISqliteOperation
+    private sealed class CountingOperation : ISqliteBatchOperation
     {
         /// <summary>Gets the number of times the operation ran.</summary>
         public int Runs { get; private set; }

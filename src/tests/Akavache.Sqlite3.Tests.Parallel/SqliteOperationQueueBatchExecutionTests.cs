@@ -103,7 +103,7 @@ public class SqliteOperationQueueBatchExecutionTests
                 var reply2 = new SqliteReplyObservable<int>();
                 var reply3 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new SqliteOperation<int>(static _ => FirstOpResult, reply1, coalescable: true),
                     new SqliteOperation<int>(static _ => SecondOpResult, reply2, coalescable: true),
@@ -143,7 +143,7 @@ public class SqliteOperationQueueBatchExecutionTests
                 var reply2 = new SqliteReplyObservable<int>();
                 var reply3 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new SqliteOperation<int>(static _ => FirstOpResult, reply1, coalescable: true),
                     new SqliteOperation<int>(static _ => throw new InvalidOperationException("mid-batch-boom"), reply2, coalescable: true),
@@ -176,7 +176,7 @@ public class SqliteOperationQueueBatchExecutionTests
         var reply2 = new SqliteReplyObservable<int>();
         var reply3 = new SqliteReplyObservable<int>();
 
-        var batch = new List<ISqliteOperation>
+        var batch = new List<ISqliteBatchOperation>
         {
             new SqliteOperation<int>(static _ => FirstOpResult, reply1, coalescable: true),
             new SqliteOperation<int>(static _ => SecondOpResult, reply2, coalescable: true),
@@ -199,7 +199,7 @@ public class SqliteOperationQueueBatchExecutionTests
     [Test]
     public async Task FailAllOps_EmptyBatch_IsNoOp()
     {
-        var batch = new List<ISqliteOperation>();
+        var batch = new List<ISqliteBatchOperation>();
 
         SqliteOperationQueue.FailAllOps(batch);
 
@@ -229,7 +229,7 @@ public class SqliteOperationQueueBatchExecutionTests
                 var reply2 = new SqliteReplyObservable<int>();
                 var reply3 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     RecordingOperation(executed, index: 0, FirstOpResult, reply0),
                     RecordingOperation(executed, index: 1, SecondOpResult, reply1),
@@ -272,7 +272,7 @@ public class SqliteOperationQueueBatchExecutionTests
             {
                 var executed = new bool[1];
                 var reply = new SqliteReplyObservable<int>();
-                var batch = new List<ISqliteOperation> { RecordingOperation(executed, index: 0, FirstOpResult, reply), };
+                var batch = new List<ISqliteBatchOperation> { RecordingOperation(executed, index: 0, FirstOpResult, reply), };
 
                 // startIndex == batch.Count means nothing to replay.
                 SqliteOperationQueue.ReplayRemainingOps(conn, batch, startIndex: 1);
@@ -305,7 +305,7 @@ public class SqliteOperationQueueBatchExecutionTests
                 var reply1 = new SqliteReplyObservable<int>();
                 var reply2 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new SqliteOperation<int>(static _ => FirstOpResult, reply0, coalescable: true),
                     new SqliteOperation<int>(static _ => throw new InvalidOperationException("replay-boom"), reply1, coalescable: true),
@@ -349,7 +349,7 @@ public class SqliteOperationQueueBatchExecutionTests
                 var reply1 = new SqliteReplyObservable<int>();
                 var reply2 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new SqliteOperation<int>(static _ => FirstOpResult, reply1, coalescable: true),
                     new SqliteOperation<int>(static _ => SecondOpResult, reply2, coalescable: true),
@@ -391,7 +391,7 @@ public class SqliteOperationQueueBatchExecutionTests
                 var reply1 = new SqliteReplyObservable<int>();
                 var reply2 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new SqliteOperation<int>(static _ => FirstOpResult, reply1, coalescable: true),
                     new SqliteOperation<int>(static _ => SecondOpResult, reply2, coalescable: true),
@@ -440,7 +440,7 @@ public class SqliteOperationQueueBatchExecutionTests
                 var reply3 = new SqliteReplyObservable<int>();
                 var reply4 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new SqliteOperation<int>(static _ => FirstOpResult, reply1, coalescable: true),
                     new SqliteOperation<int>(static _ => throw new InvalidOperationException("mid-fail"), replyBad, coalescable: true),
@@ -489,7 +489,7 @@ public class SqliteOperationQueueBatchExecutionTests
                 var reply2 = new SqliteReplyObservable<int>();
                 var reply3 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new ThrowingOperation(),
                     new SqliteOperation<int>(static _ => SecondOpResult, reply2, coalescable: true),
@@ -541,7 +541,7 @@ public class SqliteOperationQueueBatchExecutionTests
                 var reply1 = new SqliteReplyObservable<int>();
                 var reply2 = new SqliteReplyObservable<int>();
 
-                var batch = new List<ISqliteOperation>
+                var batch = new List<ISqliteBatchOperation>
                 {
                     new SqliteOperation<int>(static _ => FirstOpResult, reply1, coalescable: true),
                     new SqliteOperation<int>(static _ => SecondOpResult, reply2, coalescable: true),
@@ -583,7 +583,7 @@ public class SqliteOperationQueueBatchExecutionTests
             try
             {
                 var reply = new SqliteReplyObservable<int>();
-                var batch = new List<ISqliteOperation> { new ThrowingOperation(), new SqliteOperation<int>(static _ => FirstOpResult, reply, coalescable: true), };
+                var batch = new List<ISqliteBatchOperation> { new ThrowingOperation(), new SqliteOperation<int>(static _ => FirstOpResult, reply, coalescable: true), };
 
                 // Call the non-injectable overload which uses the real rollback lambda.
                 SqliteOperationQueue.ExecuteBatchInTransaction(conn, batch);
@@ -616,7 +616,7 @@ public class SqliteOperationQueueBatchExecutionTests
             coalescable: true);
 
     /// <summary>An <see cref="ISqliteOperation"/> whose staged execution throws for testing batch error paths.</summary>
-    private sealed class ThrowingOperation : ISqliteOperation
+    private sealed class ThrowingOperation : ISqliteBatchOperation
     {
         /// <inheritdoc/>
         public bool IsCoalescable => true;

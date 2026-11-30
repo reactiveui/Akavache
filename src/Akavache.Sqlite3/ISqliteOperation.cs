@@ -25,23 +25,9 @@ namespace Akavache.Sqlite3;
 /// </summary>
 internal interface ISqliteOperation
 {
-    /// <summary>Gets a value indicating whether this operation can be batched with adjacent writes into a single transaction by the worker loop.</summary>
-    bool IsCoalescable { get; }
-
     /// <summary>Executes the operation body against <paramref name="connection"/> on the worker thread.</summary>
     /// <param name="connection">The owning connection.</param>
     void Execute(SqlitePclRawConnection connection);
-
-    /// <summary>
-    /// Runs the operation inside a batch transaction without telling the caller yet. The outcome is
-    /// held until <see cref="PublishStaged"/>, so a failed commit cannot contradict a reply that
-    /// already reported success. Operations that never join a batch just run normally.
-    /// </summary>
-    /// <param name="connection">The owning connection.</param>
-    void ExecuteStaged(SqlitePclRawConnection connection);
-
-    /// <summary>Delivers the outcome held by <see cref="ExecuteStaged"/> once the batch has committed.</summary>
-    void PublishStaged();
 
     /// <summary>Fails any pending reply observable for this operation — invoked when the queue is torn down before the operation ran.</summary>
     /// <param name="error">The exception to report to the waiting subscriber.</param>

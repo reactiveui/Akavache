@@ -321,70 +321,42 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
         CheckRc(sqlite3_open_v2(databasePath, out var db, openFlags, null), db, $"open {databasePath}");
         Db = db;
 
-        if (quotedPassword is not null)
+        try
         {
-            try
+            if (quotedPassword is not null)
             {
                 // Neither the SQL text nor SQLite's token diagnostics may disclose the key.
                 CheckRc(sqlite3_exec(Db, $"PRAGMA key = {quotedPassword}"), null, "apply database key");
             }
-            catch
-            {
-                Db.Dispose();
-                throw;
-            }
-        }
 
-        if (!readOnly)
-        {
-            // PRAGMA journal_mode=WAL verifies the encryption key.
-            // Failure surfaces here as SQLITE_NOTADB if the key is invalid.
+            if (!readOnly)
+            {
 #if ENCRYPTED
-            try
-            {
-                ExecuteNonQuery("PRAGMA journal_mode=WAL");
-                ExecuteNonQuery("PRAGMA synchronous=NORMAL");
-            }
-            catch (AkavacheSqliteException ex) when (quotedPassword is not null && ex.ResultCode == SQLITE_NOTADB)
-            {
-                // The file isn't readable with SQLite3MC's default cipher. Most likely it
-                // was written by Akavache 11.x, which used the SQLCipher-4 bundle. Re-open
-                // with SQLite3MC's SQLCipher-4 compatibility mode, then re-encrypt forward
-                // to the modern cipher so subsequent opens take the fast native path.
-                Db.Dispose();
-                Db = OpenLegacySqlCipher4(databasePath, openFlags, quotedPassword);
                 try
                 {
+                    ConfigureJournal();
+                }
+                catch (AkavacheSqliteException ex) when (quotedPassword is not null && ex.ResultCode == SQLITE_NOTADB)
+                {
+                    // SQLite3MC cannot read SQLCipher-4 files with its default cipher.
+                    Db.Dispose();
+                    Db = OpenLegacySqlCipher4(databasePath, openFlags, quotedPassword);
+
                     // Switch the page cipher back to the SQLite3MC default and rewrite every
                     // page in place. Use the same password so callers don't need to know.
                     ExecuteNonQuery("PRAGMA cipher = 'chacha20'");
                     CheckRc(sqlite3_exec(Db, $"PRAGMA rekey = {quotedPassword}"), null, "apply replacement database key");
-                    ExecuteNonQuery("PRAGMA journal_mode=WAL");
-                    ExecuteNonQuery("PRAGMA synchronous=NORMAL");
+                    ConfigureJournal();
                 }
-                catch
-                {
-                    Db.Dispose();
-                    throw;
-                }
-            }
-            catch
-            {
-                Db.Dispose();
-                throw;
-            }
 #else
-            try
-            {
-                ExecuteNonQuery("PRAGMA journal_mode=WAL");
-                ExecuteNonQuery("PRAGMA synchronous=NORMAL");
-            }
-            catch
-            {
-                Db.Dispose();
-                throw;
-            }
+                ConfigureJournal();
 #endif
+            }
+        }
+        catch
+        {
+            Db.Dispose();
+            throw;
         }
 
         _databaseFileName = Path.GetFileName(databasePath);
@@ -1263,6 +1235,14 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
 
         slot = preparedMapping;
         return slot!;
+    }
+
+    /// <summary>Enables write-ahead logging and normal synchronization on writable connections.</summary>
+    internal void ConfigureJournal()
+    {
+        // Enabling WAL verifies the encryption key and reports SQLITE_NOTADB if it is invalid.
+        ExecuteNonQuery("PRAGMA journal_mode=WAL");
+        ExecuteNonQuery("PRAGMA synchronous=NORMAL");
     }
 
     /// <summary>Executes an SQL command that does not return results, such as a PRAGMA or a schema modification.</summary>
