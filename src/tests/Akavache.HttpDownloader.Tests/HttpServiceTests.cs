@@ -18,7 +18,7 @@ namespace Akavache.Integration.Tests;
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("HttpServiceTests: {_testServer}")]
 [Category("Akavache")]
-public class HttpServiceTests
+public partial class HttpServiceTests
 {
     /// <summary>A host that resolves but is reserved for documentation, so no request can succeed against it.</summary>
     private const string UnreachableHostUrl = "https://example.invalid";

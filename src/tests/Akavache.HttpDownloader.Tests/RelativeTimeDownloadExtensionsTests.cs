@@ -23,7 +23,7 @@ namespace Akavache.Integration.Tests;
     Justification = "These tests exist to exercise the string-URL overloads of the public Akavache API. "
         + "Each is paired with a Uri twin, so calling the Uri overload here would delete the only "
         + "coverage the string overloads have.")]
-public class RelativeTimeDownloadExtensionsTests
+public partial class RelativeTimeDownloadExtensionsTests
 {
     /// <summary>An absolute URL whose <see cref="Uri"/> form round-trips to the same text, so the cache key it produces is predictable.</summary>
     private const string SampleUrl = "http://localhost/data";
