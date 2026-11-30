@@ -599,7 +599,10 @@ public partial class SqliteBlobCache : IBlobCache
     public IObservable<RxVoid> Vacuum() =>
         Volatile.Read(ref _disposed) != 0
             ? IBlobCache.ExceptionHelpers.ObservableThrowObjectDisposedException<RxVoid>(ClassName)
-            : _initialized.Gate(Connection.Compact);
+            : _initialized.Gate(() =>
+                // SQLite VACUUM reclaims space but does not delete expired cache rows.
+                Connection.VacuumExpired(Clock.GetUtcNow())
+                    .SelectMany(_ => Connection.Compact()));
 
     /// <inheritdoc/>
     public IObservable<RxVoid> UpdateExpiration(string key, DateTimeOffset? absoluteExpiration)

@@ -37,6 +37,9 @@ internal sealed class SqliteOperationQueue : IDisposable
     /// <summary>Inbox of pending operations. Producers call <c>Add</c>, the worker thread drains via <c>GetConsumingEnumerable</c>.</summary>
     private readonly BlockingCollection<ISqliteOperation> _inbox = [];
 
+    /// <summary>Serializes enqueue with posting the shutdown operation.</summary>
+    private readonly Lock _inboxGate = new();
+
     /// <summary>The owning connection. The worker thread is the only thread that invokes methods on it after construction.</summary>
     private readonly SqlitePclRawConnection _connection;
 
@@ -220,13 +223,11 @@ internal sealed class SqliteOperationQueue : IDisposable
     {
         var reply = new SqliteReplyObservable<T>();
 
-        if (Volatile.Read(ref _disposed) != 0)
+        if (!TryAddToInbox(new SqliteOperation<T>(body, reply, coalescable)))
         {
             reply.SetError(new ObjectDisposedException(nameof(SqliteOperationQueue)));
-            return reply;
         }
 
-        _inbox.Add(new SqliteOperation<T>(body, reply, coalescable));
         return reply;
     }
 
@@ -248,13 +249,11 @@ internal sealed class SqliteOperationQueue : IDisposable
     {
         var stream = new SqliteRowObservable<T>();
 
-        if (Volatile.Read(ref _disposed) != 0)
+        if (!TryAddToInbox(new SqliteRowStreamOperation<T>(body, stream)))
         {
             stream.OnError(new ObjectDisposedException(nameof(SqliteOperationQueue)));
-            return stream;
         }
 
-        _inbox.Add(new SqliteRowStreamOperation<T>(body, stream));
         return stream;
     }
 
@@ -289,9 +288,12 @@ internal sealed class SqliteOperationQueue : IDisposable
             return;
         }
 
-        _ = TryAddToInbox(new SqliteShutdownOperation(lastWill));
-
-        _inbox.CompleteAdding();
+        // An enqueue that passed the disposal check must post before the shutdown operation.
+        lock (_inboxGate)
+        {
+            _inbox.Add(new SqliteShutdownOperation(lastWill));
+            _inbox.CompleteAdding();
+        }
 
         if (onWorkerThread)
         {
@@ -303,23 +305,20 @@ internal sealed class SqliteOperationQueue : IDisposable
         _workerExited.Dispose();
     }
 
-    /// <summary>
-    /// Attempts to add an operation to the inbox. Returns <see langword="false"/> if the
-    /// collection was already completed (i.e. <see cref="BlockingCollection{T}.CompleteAdding"/>
-    /// raced between the disposed check and the <c>Add</c> call).
-    /// </summary>
+    /// <summary>Posts an operation unless the queue is shutting down.</summary>
     /// <param name="op">The operation to enqueue.</param>
-    /// <returns><see langword="true"/> if the op was added; <see langword="false"/> if the inbox was already completed.</returns>
+    /// <returns>Whether the operation entered the inbox.</returns>
     internal bool TryAddToInbox(ISqliteOperation op)
     {
-        try
+        lock (_inboxGate)
         {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return false;
+            }
+
             _inbox.Add(op);
             return true;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
         }
     }
 

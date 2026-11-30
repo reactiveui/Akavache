@@ -68,6 +68,27 @@ public partial class SqliteBlobCacheTests
     public Task InMemoryConnectionShouldMatchTheModel() =>
         ScriptGen.SampleAsync(static script => AssertScriptAsync(CreateInMemoryCache(), script));
 
+    /// <summary>Extending expiry after vacuum restores only the row at the cutoff.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task VacuumShouldDeleteRowsOlderThanTheExpiryCutoff()
+    {
+        const string ExpiredKey = "expired";
+        const string CutoffKey = "cutoff";
+        string[] keys = [ExpiredKey, CutoffKey];
+        List<CacheCommand> script =
+        [
+            new(CacheCommandKind.Insert, [ExpiredKey], 0, false, CacheCommand.ExpiryPast, 1),
+            new(CacheCommandKind.Insert, [CutoffKey], 0, false, CacheCommand.ExpiryNow, 1),
+            new(CacheCommandKind.Vacuum, [], 0, false, CacheCommand.ExpiryNone, 0),
+            new(CacheCommandKind.UpdateExpiration, keys, 0, true, CacheCommand.ExpiryLater, 0),
+            new(CacheCommandKind.GetMany, keys, 0, true, CacheCommand.ExpiryNone, 0),
+        ];
+
+        await AssertScriptOnFileAsync(script);
+        await AssertScriptAsync(CreateInMemoryCache(), script);
+    }
+
     /// <summary>A bulk insert stamps every key with the same creation time.</summary>
     /// <returns>A task.</returns>
     [Test]

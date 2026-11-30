@@ -199,9 +199,10 @@ public partial class SqliteOperationQueueTests
     }
 
     /// <summary>A shutdown posted at any position runs its last will exactly once, ops before it finish and ops after it are rejected.</summary>
+    /// <param name="cancellationToken">Cancels the wait for the queue to settle.</param>
     /// <returns>A task.</returns>
     [Test]
-    public async Task ShutdownShouldRunLastWillOnceAndSettleEveryQueuedOp()
+    public async Task ShutdownShouldRunLastWillOnceAndSettleEveryQueuedOp(CancellationToken cancellationToken)
     {
         using (Utility.WithEmptyDirectory(out var path))
         {
@@ -210,7 +211,7 @@ public partial class SqliteOperationQueueTests
             {
                 await Gen.Select(Gen.Int[KindCoalescable, MaxKind].List[0, MaxQueuedOps], Gen.Int[0, MaxQueuedOps])
                     .SampleAsync(
-                        tuple => AssertShutdownScenarioAsync(conn, tuple.Item1, Math.Min(tuple.Item2, tuple.Item1.Count)),
+                        tuple => AssertShutdownScenarioAsync(conn, tuple.Item1, Math.Min(tuple.Item2, tuple.Item1.Count), cancellationToken),
                         iter: FileIterations,
                         threads: 1);
             }
@@ -444,8 +445,13 @@ public partial class SqliteOperationQueueTests
     /// <param name="conn">The connection the queue owns.</param>
     /// <param name="kinds">The operation kinds, in enqueue order.</param>
     /// <param name="shutdownPosition">How many ops precede the hand-posted shutdown.</param>
+    /// <param name="cancellationToken">Cancels the wait for the queue to settle.</param>
     /// <returns>A task.</returns>
-    private static async Task AssertShutdownScenarioAsync(SqlitePclRawConnection conn, List<int> kinds, int shutdownPosition)
+    private static async Task AssertShutdownScenarioAsync(
+        SqlitePclRawConnection conn,
+        List<int> kinds,
+        int shutdownPosition,
+        CancellationToken cancellationToken)
     {
         var postedLastWills = 0;
         var shutdownLastWills = 0;
@@ -455,7 +461,7 @@ public partial class SqliteOperationQueueTests
         var gateObserver = RecordingObserver<int>.Attach(queue.Enqueue(
             _ =>
             {
-                gate.Wait();
+                gate.Wait(cancellationToken);
                 return 0;
             }));
 
@@ -473,18 +479,27 @@ public partial class SqliteOperationQueueTests
             }
         }
 
-        var shutdown = Task.Run(() => queue.ShutdownAndWait(_ => Interlocked.Increment(ref shutdownLastWills)));
-        await WaitUntilRejectingAsync(queue);
-        gate.Set();
-        await shutdown;
+        // Shutdown must run even if the test is cancelled.
+        var shutdown = Task.Run(() => queue.ShutdownAndWait(_ => Interlocked.Increment(ref shutdownLastWills)), CancellationToken.None);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(WaitLimit);
+        try
+        {
+            await ProbeUntilRejectingAsync(queue, observers, timeout.Token);
+        }
+        finally
+        {
+            gate.Set();
+            await shutdown;
+        }
 
-        await Assert.That(await gateObserver.Completion).IsNull();
+        await Assert.That(await gateObserver.Completion.WaitAsync(timeout.Token)).IsNull();
         await Assert.That(Volatile.Read(ref postedLastWills)).IsEqualTo(1);
         await Assert.That(Volatile.Read(ref shutdownLastWills)).IsEqualTo(0);
 
-        for (var i = 0; i < kinds.Count; i++)
+        for (var i = 0; i < observers.Count; i++)
         {
-            var error = await observers[i].Completion;
+            var error = await observers[i].Completion.WaitAsync(timeout.Token);
             await Assert.That(observers[i].TerminalCount).IsEqualTo(1);
             if (i < shutdownPosition)
             {
@@ -593,22 +608,26 @@ public partial class SqliteOperationQueueTests
         }
     }
 
-    /// <summary>Waits until the queue starts rejecting new work, which means shutdown has begun.</summary>
+    /// <summary>Posts scalar and row operations until both are rejected without waiting for the worker.</summary>
     /// <param name="queue">The queue being shut down.</param>
-    /// <returns>A task that completes when a probe is rejected.</returns>
-    private static async Task WaitUntilRejectingAsync(SqliteOperationQueue queue)
+    /// <param name="observers">Receives every probe, including any accepted during shutdown.</param>
+    /// <param name="cancellationToken">Bounds the wait for rejection.</param>
+    /// <returns>A task that completes when both probes are rejected.</returns>
+    private static async Task ProbeUntilRejectingAsync(SqliteOperationQueue queue, List<RecordingObserver<int>> observers, CancellationToken cancellationToken)
     {
-        using var cts = new CancellationTokenSource(WaitLimit);
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(1));
         do
         {
-            var probe = RecordingObserver<int>.Attach(queue.Enqueue(static _ => 0));
-            if (probe.Completion.IsCompleted && await probe.Completion is ObjectDisposedException)
+            var reply = RecordingObserver<int>.Attach(queue.Enqueue(static _ => 0));
+            var rows = RecordingObserver<int>.Attach(queue.EnqueueRowStream<int>(static (_, emit, _) => emit(0)));
+            observers.Add(reply);
+            observers.Add(rows);
+            if (reply.Completion.IsCompleted && rows.Completion.IsCompleted)
             {
                 return;
             }
         }
-        while (await timer.WaitForNextTickAsync(cts.Token));
+        while (await timer.WaitForNextTickAsync(cancellationToken));
     }
 
     /// <summary>Counts executions without publishing a result.</summary>
