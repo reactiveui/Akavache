@@ -14,7 +14,7 @@ namespace Akavache.Integration.Tests;
 /// <summary>Tests for <see cref="NewtonsoftDateTimeContractResolver"/>.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class NewtonsoftDateTimeContractResolverTests
+public partial class NewtonsoftDateTimeContractResolverTests
 {
     /// <summary>Resolving a DateTime type on a resolver with no existing resolver should attach the tick converter.</summary>
     /// <returns>A task.</returns>

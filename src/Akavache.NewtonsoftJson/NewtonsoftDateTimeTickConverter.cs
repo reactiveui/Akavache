@@ -44,7 +44,15 @@ internal class NewtonsoftDateTimeTickConverter(DateTimeKind? forceDateTimeKindOv
             return ConvertDateTimeKind((DateTime)reader.Value, forceDateTimeKindOverride ?? DateTimeKind.Utc);
         }
 
-        return (objectType != typeof(DateTime) && objectType != typeof(DateTime?)) || reader.Value is null ? null : new DateTime((long)reader.Value, forceDateTimeKindOverride ?? DateTimeKind.Utc);
+        if ((objectType != typeof(DateTime) && objectType != typeof(DateTime?)) || reader.Value is null)
+        {
+            return null;
+        }
+
+        // Local values are stored as UTC ticks, so convert the instant rather than relabel its ticks.
+        var kind = forceDateTimeKindOverride ?? DateTimeKind.Utc;
+        var ticks = (long)reader.Value;
+        return kind == DateTimeKind.Local ? new DateTime(ticks, DateTimeKind.Utc).ToLocalTime() : new DateTime(ticks, kind);
     }
 
     /// <inheritdoc/>
@@ -75,9 +83,9 @@ internal class NewtonsoftDateTimeTickConverter(DateTimeKind? forceDateTimeKindOv
     {
         if (targetKind == DateTimeKind.Utc)
         {
-            return DateTime.SpecifyKind(dateTime.ToUniversalTime(), DateTimeKind.Utc);
+            return dateTime.ToUniversalTime();
         }
 
-        return targetKind == DateTimeKind.Local ? DateTime.SpecifyKind(dateTime.ToLocalTime(), DateTimeKind.Local) : DateTime.SpecifyKind(dateTime, DateTimeKind.Unspecified);
+        return targetKind == DateTimeKind.Local ? dateTime.ToLocalTime() : DateTime.SpecifyKind(dateTime, DateTimeKind.Unspecified);
     }
 }
