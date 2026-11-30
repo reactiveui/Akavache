@@ -457,3 +457,9 @@ test_results/
 
 # Claude Settings
 .claude/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
