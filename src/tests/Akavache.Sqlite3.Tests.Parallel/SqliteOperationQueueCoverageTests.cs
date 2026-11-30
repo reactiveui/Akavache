@@ -233,6 +233,43 @@ public class SqliteOperationQueueCoverageTests
         }
     }
 
+    /// <summary>
+    /// Disposing the queue from inside an operation runs on the worker thread: it posts the shutdown
+    /// and returns without waiting on itself, a repeat call on that thread returns at once, and a later
+    /// call from another thread joins the worker once it has finished.
+    /// </summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Dispose_FromWorkerThread_PostsShutdownWithoutSelfWaitAndLaterCallJoins()
+    {
+        using (Utility.WithEmptyDirectory(out var path))
+        {
+            var dbPath = Path.Combine(path, $"worker-dispose-{Guid.NewGuid()}.db");
+            var queue = new SqliteOperationQueue(
+                SqlitePclRawConnection.Create(dbPath, password: null, readOnly: false),
+                "test-worker-dispose");
+
+            var reply = queue.Enqueue(
+                _ =>
+                {
+                    queue.Dispose();
+                    queue.Dispose();
+                    return ProbeOperationResult;
+                });
+            var result = reply.WaitForValue();
+
+            queue.Dispose();
+
+            var error = queue.Enqueue(static _ => ProbeOperationResult).SubscribeGetError();
+
+            using (Assert.Multiple())
+            {
+                await Assert.That(result).IsEqualTo(ProbeOperationResult);
+                await Assert.That(error).IsTypeOf<ObjectDisposedException>();
+            }
+        }
+    }
+
     /// <summary>Multiple sequential dispose calls are idempotent — second call waits on _workerExited.</summary>
     /// <returns>A task.</returns>
     [Test]

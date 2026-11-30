@@ -24,11 +24,11 @@ public static class AkavacheBuilderAsyncExtensions
         /// <summary>Asynchronously deletes the settings store for the specified type.</summary>
         /// <typeparam name="T">The settings type whose store should be deleted.</typeparam>
         /// <returns>A task that completes when deletion is done.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task DeleteSettingsStoreAsync<T>() =>
             builder.DeleteSettingsStoreAsync<T>((string?)null);
 
@@ -36,22 +36,22 @@ public static class AkavacheBuilderAsyncExtensions
         /// <typeparam name="T">The settings type whose store should be deleted.</typeparam>
         /// <param name="overrideDatabaseName">Optional override database name.</param>
         /// <returns>A task that completes when deletion is done.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task DeleteSettingsStoreAsync<T>(string? overrideDatabaseName) =>
                 builder.DeleteSettingsStore<T>(overrideDatabaseName).ToTask();
 
         /// <summary>Asynchronously disposes of the settings store for the specified type.</summary>
         /// <typeparam name="T">The settings type whose store should be disposed.</typeparam>
         /// <returns>A task that completes when disposal is done.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task DisposeSettingsStoreAsync<T>() =>
             builder.DisposeSettingsStoreAsync<T>((string?)null);
 
@@ -59,11 +59,11 @@ public static class AkavacheBuilderAsyncExtensions
         /// <typeparam name="T">The settings type whose store should be disposed.</typeparam>
         /// <param name="overrideDatabaseName">Optional override database name.</param>
         /// <returns>A task that completes when disposal is done.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task DisposeSettingsStoreAsync<T>(string? overrideDatabaseName) =>
                 builder.DisposeSettingsStore<T>(overrideDatabaseName).ToTask();
     }

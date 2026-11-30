@@ -27,11 +27,6 @@ namespace Akavache.Sqlite3;
 /// bound positionally, ensuring that the critical execution path remains efficient and minimizes
 /// memory allocations to only the necessary serialized payload and results.
 /// </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Ordering",
-    "SST1204:Static members should appear before instance members",
-    Justification = "Methods are grouped by functional purpose: public API first, then the shared private helpers "
-                    + "including the static legacy-V10 probes. Strict static-first ordering would scatter cohesive code.")]
 internal sealed class SqlitePclRawConnection : IAkavacheConnection
 {
     /// <summary>
@@ -300,12 +295,6 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
     /// <param name="databasePath">The full file system path to the SQLite database.</param>
     /// <param name="password">An optional password for database encryption. If provided, the key is applied immediately after the database is opened.</param>
     /// <param name="readOnly">Whether to open the database in read-only mode. This is typically used for legacy database probes.</param>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Layout",
-        "SST1510:Remove the blank line before 'catch'",
-        Justification = "There is no blank line. The encrypted build's SQLCipher-4 fallback catch sits in an #if "
-                        + "region between the try and the general catch, and the excluded region reads as blank on "
-                        + "the unencrypted build.")]
     private SqlitePclRawConnection(string databasePath, string? password, bool readOnly)
     {
         ArgumentExceptionHelper.ThrowIfNull(databasePath);
@@ -338,12 +327,12 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
         {
             // PRAGMA journal_mode=WAL verifies the encryption key.
             // Failure surfaces here as SQLITE_NOTADB if the key is invalid.
+#if ENCRYPTED
             try
             {
                 ExecuteNonQuery("PRAGMA journal_mode=WAL");
                 ExecuteNonQuery("PRAGMA synchronous=NORMAL");
             }
-#if ENCRYPTED
             catch (AkavacheSqliteException ex) when (quotedPassword is not null && ex.ResultCode == SQLITE_NOTADB)
             {
                 // The file isn't readable with SQLite3MC's default cipher. Most likely it
@@ -367,33 +356,32 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
                     throw;
                 }
             }
-#endif
             catch
             {
                 Db.Dispose();
                 throw;
             }
+#else
+            try
+            {
+                ExecuteNonQuery("PRAGMA journal_mode=WAL");
+                ExecuteNonQuery("PRAGMA synchronous=NORMAL");
+            }
+            catch
+            {
+                Db.Dispose();
+                throw;
+            }
+#endif
         }
 
         _databaseFileName = Path.GetFileName(databasePath);
     }
 
     /// <summary>Gets the native SQLite database handle.</summary>
-#if ENCRYPTED
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Design",
-        "SST2332:Private setter is only written during construction",
-        Justification = "Reassigned by the constructor when the SQLCipher-4 to modern-cipher retry path opens a second handle.")]
-    internal sqlite3 Db { get; private set; }
-#else
     internal sqlite3 Db { get; }
-#endif
 
     /// <summary>Gets the operation queue that serializes all database interactions.</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2213:Disposable fields should be disposed",
-        Justification = "Close()/CloseAsync() call Queue.ShutdownAndWait, which joins the worker thread and releases the queue's own native resources.")]
     internal SqliteOperationQueue Queue => _queue!;
 
     /// <summary>Gets or sets a value indicating whether an ambient transaction is active.</summary>
@@ -815,44 +803,6 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
     }
 
     /// <summary>
-    /// Reads all rows from the legacy version 10 CacheElement table. This is used exclusively
-    /// during the migration process from version 10 to version 11 and is not part of the standard connection interface.
-    /// </summary>
-    /// <returns>An observable sequence containing the data from each legacy row.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal IObservable<V10LegacyRow> ReadAllLegacyV10Rows() =>
-        Queue.EnqueueRowStream<V10LegacyRow>(static (conn, onNext, isCancelled) =>
-        {
-            var resultCode = sqlite3_prepare_v2(conn.Db, SqlLegacyV10ReadAll, out var statement);
-            CheckRc(resultCode, conn.Db, "prepare v10 read-all");
-            try
-            {
-                ScanRows(statement, ReadV10Row, onNext, isCancelled);
-            }
-            finally
-            {
-                statement.Dispose();
-            }
-        });
-
-    /// <summary>
-    /// Provides a shared shutdown path for both asynchronous and synchronous closure.
-    /// This method is idempotent, ensuring that subsequent calls do not cause errors.
-    /// </summary>
-    internal void CloseCore()
-    {
-        if (Volatile.Read(ref _disposed) != 0)
-        {
-            return;
-        }
-
-        Queue.ShutdownAndWait(conn => RunShutdownCleanup(
-            ref conn._disposed,
-            conn.DisposeStatements,
-            () => conn.Db.Dispose()));
-    }
-
-    /// <summary>
     /// Attempts to read a value from the legacy version 10 table using a type name discriminator.
     /// Returns null if the legacy table or its columns cannot be found.
     /// </summary>
@@ -1067,21 +1017,15 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
     /// Any secondary errors during the rollback are ignored to preserve the original exception.
     /// </summary>
     /// <param name="db">The native SQLite handle.</param>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Design",
-        "SST1429:Handle, rethrow, or narrow this catch",
-        Justification = "Best-effort rollback. sqlite3_exec reports failure through its result code rather than "
-                        + "an exception, so there is no specific type to narrow to, and any secondary failure here "
-                        + "must not displace the original exception that triggered the rollback.")]
     internal static void TryRollback(sqlite3 db)
     {
         try
         {
             _ = sqlite3_exec(db, "ROLLBACK");
         }
-        catch
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // best-effort rollback after a mid-transaction failure
+            // Best-effort rollback: a secondary failure must not displace the original exception.
         }
     }
 
@@ -1180,60 +1124,6 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
     }
 
     /// <summary>
-    /// Ensures that an SQL statement is prepared and ready for execution.
-    /// If the statement is already cached in the provided slot, it is returned immediately.
-    /// Otherwise, the SQL is prepared and stored in the slot for future use.
-    /// </summary>
-    /// <param name="slot">The memory location where the prepared statement is cached.</param>
-    /// <param name="sql">The SQL text to prepare.</param>
-    /// <returns>The prepared statement ready for use.</returns>
-    /// <remarks>
-    /// To ensure stability, the preparation result is first stored in a local variable.
-    /// This prevents a failed preparation from leaving a partially initialized or invalid
-    /// statement in the cache slot, which could lead to segmentation faults during cleanup.
-    /// If preparation fails, the slot remains empty, allowing for a clean retry later.
-    /// </remarks>
-    internal sqlite3_stmt EnsurePrepared(ref sqlite3_stmt? slot, string sql)
-    {
-        if (slot is not null)
-        {
-            return slot;
-        }
-
-        var resultCode = sqlite3_prepare_v2(Db, sql, out var preparedMapping);
-        HandlePrepareResult(resultCode, preparedMapping, Db, sql);
-
-        slot = preparedMapping;
-        return slot!;
-    }
-
-    /// <summary>Executes an SQL command that does not return results, such as a PRAGMA or a schema modification.</summary>
-    /// <param name="sql">The SQL text to execute.</param>
-    internal void ExecuteNonQuery(string sql)
-    {
-        var resultCode = sqlite3_exec(Db, sql);
-        CheckRc(resultCode, Db, $"exec: {sql}");
-    }
-
-    /// <summary>
-    /// Opens an ambient <c>BEGIN IMMEDIATE</c> transaction for the operation queue's
-    /// commit-coalescing path. Sets <see cref="InTransaction"/> so that individual write
-    /// methods skip their own transaction management.
-    /// </summary>
-    internal void BeginImmediate()
-    {
-        ExecuteNonQuery("BEGIN IMMEDIATE");
-        InTransaction = true;
-    }
-
-    /// <summary>Commits the ambient transaction opened by <see cref="BeginImmediate"/>.</summary>
-    internal void Commit()
-    {
-        InTransaction = false;
-        ExecuteNonQuery("COMMIT");
-    }
-
-    /// <summary>
     /// Runs <paramref name="body"/> inside an owned <c>BEGIN IMMEDIATE … COMMIT</c>
     /// transaction when the connection is not already inside an ambient transaction.
     /// On failure, rolls back and re-throws. When an ambient transaction is active,
@@ -1295,6 +1185,98 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
         disposeStatements();
         disposeHandle();
         Volatile.Write(ref disposed, 1);
+    }
+
+    /// <summary>
+    /// Reads all rows from the legacy version 10 CacheElement table. This is used exclusively
+    /// during the migration process from version 10 to version 11 and is not part of the standard connection interface.
+    /// </summary>
+    /// <returns>An observable sequence containing the data from each legacy row.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal IObservable<V10LegacyRow> ReadAllLegacyV10Rows() =>
+        Queue.EnqueueRowStream<V10LegacyRow>(static (conn, onNext, isCancelled) =>
+        {
+            var resultCode = sqlite3_prepare_v2(conn.Db, SqlLegacyV10ReadAll, out var statement);
+            CheckRc(resultCode, conn.Db, "prepare v10 read-all");
+            try
+            {
+                ScanRows(statement, ReadV10Row, onNext, isCancelled);
+            }
+            finally
+            {
+                statement.Dispose();
+            }
+        });
+
+    /// <summary>
+    /// Provides a shared shutdown path for both asynchronous and synchronous closure.
+    /// This method is idempotent, ensuring that subsequent calls do not cause errors.
+    /// </summary>
+    internal void CloseCore()
+    {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        Queue.ShutdownAndWait(conn => RunShutdownCleanup(
+            ref conn._disposed,
+            conn.DisposeStatements,
+            () => conn.Db.Dispose()));
+    }
+
+    /// <summary>
+    /// Ensures that an SQL statement is prepared and ready for execution.
+    /// If the statement is already cached in the provided slot, it is returned immediately.
+    /// Otherwise, the SQL is prepared and stored in the slot for future use.
+    /// </summary>
+    /// <param name="slot">The memory location where the prepared statement is cached.</param>
+    /// <param name="sql">The SQL text to prepare.</param>
+    /// <returns>The prepared statement ready for use.</returns>
+    /// <remarks>
+    /// To ensure stability, the preparation result is first stored in a local variable.
+    /// This prevents a failed preparation from leaving a partially initialized or invalid
+    /// statement in the cache slot, which could lead to segmentation faults during cleanup.
+    /// If preparation fails, the slot remains empty, allowing for a clean retry later.
+    /// </remarks>
+    internal sqlite3_stmt EnsurePrepared(ref sqlite3_stmt? slot, string sql)
+    {
+        if (slot is not null)
+        {
+            return slot;
+        }
+
+        var resultCode = sqlite3_prepare_v2(Db, sql, out var preparedMapping);
+        HandlePrepareResult(resultCode, preparedMapping, Db, sql);
+
+        slot = preparedMapping;
+        return slot!;
+    }
+
+    /// <summary>Executes an SQL command that does not return results, such as a PRAGMA or a schema modification.</summary>
+    /// <param name="sql">The SQL text to execute.</param>
+    internal void ExecuteNonQuery(string sql)
+    {
+        var resultCode = sqlite3_exec(Db, sql);
+        CheckRc(resultCode, Db, $"exec: {sql}");
+    }
+
+    /// <summary>
+    /// Opens an ambient <c>BEGIN IMMEDIATE</c> transaction for the operation queue's
+    /// commit-coalescing path. Sets <see cref="InTransaction"/> so that individual write
+    /// methods skip their own transaction management.
+    /// </summary>
+    internal void BeginImmediate()
+    {
+        ExecuteNonQuery("BEGIN IMMEDIATE");
+        InTransaction = true;
+    }
+
+    /// <summary>Commits the ambient transaction opened by <see cref="BeginImmediate"/>.</summary>
+    internal void Commit()
+    {
+        InTransaction = false;
+        ExecuteNonQuery("COMMIT");
     }
 
     /// <summary>Finalizes and releases all cached prepared statements.</summary>

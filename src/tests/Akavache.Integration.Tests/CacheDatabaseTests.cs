@@ -595,7 +595,7 @@ public class CacheDatabaseTests
         /// <inheritdoc/>
         public IObservable<RxVoid> Insert(
             IEnumerable<KeyValuePair<string, byte[]>> keyValuePairs,
-            DateTimeOffset? absoluteExpiration) => throw new NotImplementedException();
+            DateTimeOffset? absoluteExpiration) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -604,7 +604,7 @@ public class CacheDatabaseTests
 
         /// <inheritdoc/>
         public IObservable<RxVoid> Insert(string key, byte[] data, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -615,7 +615,7 @@ public class CacheDatabaseTests
         public IObservable<RxVoid> Insert(
             IEnumerable<KeyValuePair<string, byte[]>> keyValuePairs,
             Type type,
-            DateTimeOffset? absoluteExpiration) => throw new NotImplementedException();
+            DateTimeOffset? absoluteExpiration) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -625,83 +625,83 @@ public class CacheDatabaseTests
         /// <inheritdoc/>
         public IObservable<RxVoid>
             Insert(string key, byte[] data, Type type, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<byte[]?> Get(string key) => throw new NotImplementedException();
+        public IObservable<byte[]?> Get(string key) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<KeyValuePair<string, byte[]>> Get(IEnumerable<string> keys) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<byte[]?> Get(string key, Type type) => throw new NotImplementedException();
+        public IObservable<byte[]?> Get(string key, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<KeyValuePair<string, byte[]>> Get(IEnumerable<string> keys, Type type) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<KeyValuePair<string, byte[]>> GetAll(Type type) => throw new NotImplementedException();
+        public IObservable<KeyValuePair<string, byte[]>> GetAll(Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<string> GetAllKeys() => throw new NotImplementedException();
+        public IObservable<string> GetAllKeys() => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<string> GetAllKeys(Type type) => throw new NotImplementedException();
+        public IObservable<string> GetAllKeys(Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<(string Key, DateTimeOffset? Time)> GetCreatedAt(IEnumerable<string> keys) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<DateTimeOffset?> GetCreatedAt(string key) => throw new NotImplementedException();
+        public IObservable<DateTimeOffset?> GetCreatedAt(string key) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<(string Key, DateTimeOffset? Time)> GetCreatedAt(IEnumerable<string> keys, Type type) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<DateTimeOffset?> GetCreatedAt(string key, Type type) => throw new NotImplementedException();
+        public IObservable<DateTimeOffset?> GetCreatedAt(string key, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(string key) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(string key) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(string key, Type type) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(string key, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys, Type type) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> InvalidateAll(Type type) => throw new NotImplementedException();
+        public IObservable<RxVoid> InvalidateAll(Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> InvalidateAll() => throw new NotImplementedException();
+        public IObservable<RxVoid> InvalidateAll() => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Vacuum() => throw new NotImplementedException();
+        public IObservable<RxVoid> Vacuum() => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(string key, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(string key, Type type, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(IEnumerable<string> keys, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(
             IEnumerable<string> keys,
             Type type,
-            DateTimeOffset? absoluteExpiration) => throw new NotImplementedException();
+            DateTimeOffset? absoluteExpiration) => throw new NotSupportedException();
     }
 
     /// <summary>
@@ -743,7 +743,7 @@ public class CacheDatabaseTests
         /// <inheritdoc/>
         public IObservable<RxVoid> Insert(
             IEnumerable<KeyValuePair<string, byte[]>> keyValuePairs,
-            DateTimeOffset? absoluteExpiration) => throw new NotImplementedException();
+            DateTimeOffset? absoluteExpiration) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -752,7 +752,7 @@ public class CacheDatabaseTests
 
         /// <inheritdoc/>
         public IObservable<RxVoid> Insert(string key, byte[] data, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -763,7 +763,7 @@ public class CacheDatabaseTests
         public IObservable<RxVoid> Insert(
             IEnumerable<KeyValuePair<string, byte[]>> keyValuePairs,
             Type type,
-            DateTimeOffset? absoluteExpiration) => throw new NotImplementedException();
+            DateTimeOffset? absoluteExpiration) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -773,83 +773,83 @@ public class CacheDatabaseTests
         /// <inheritdoc/>
         public IObservable<RxVoid>
             Insert(string key, byte[] data, Type type, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<byte[]?> Get(string key) => throw new NotImplementedException();
+        public IObservable<byte[]?> Get(string key) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<KeyValuePair<string, byte[]>> Get(IEnumerable<string> keys) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<byte[]?> Get(string key, Type type) => throw new NotImplementedException();
+        public IObservable<byte[]?> Get(string key, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<KeyValuePair<string, byte[]>> Get(IEnumerable<string> keys, Type type) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<KeyValuePair<string, byte[]>> GetAll(Type type) => throw new NotImplementedException();
+        public IObservable<KeyValuePair<string, byte[]>> GetAll(Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<string> GetAllKeys() => throw new NotImplementedException();
+        public IObservable<string> GetAllKeys() => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<string> GetAllKeys(Type type) => throw new NotImplementedException();
+        public IObservable<string> GetAllKeys(Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<(string Key, DateTimeOffset? Time)> GetCreatedAt(IEnumerable<string> keys) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<DateTimeOffset?> GetCreatedAt(string key) => throw new NotImplementedException();
+        public IObservable<DateTimeOffset?> GetCreatedAt(string key) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<(string Key, DateTimeOffset? Time)> GetCreatedAt(IEnumerable<string> keys, Type type) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<DateTimeOffset?> GetCreatedAt(string key, Type type) => throw new NotImplementedException();
+        public IObservable<DateTimeOffset?> GetCreatedAt(string key, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(string key) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(string key) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(string key, Type type) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(string key, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys, Type type) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> InvalidateAll(Type type) => throw new NotImplementedException();
+        public IObservable<RxVoid> InvalidateAll(Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> InvalidateAll() => throw new NotImplementedException();
+        public IObservable<RxVoid> InvalidateAll() => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Vacuum() => throw new NotImplementedException();
+        public IObservable<RxVoid> Vacuum() => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(string key, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(string key, Type type, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(IEnumerable<string> keys, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(
             IEnumerable<string> keys,
             Type type,
-            DateTimeOffset? absoluteExpiration) => throw new NotImplementedException();
+            DateTimeOffset? absoluteExpiration) => throw new NotSupportedException();
     }
 
     /// <summary>A small named-value object handed to each serializer to exercise a non-primitive payload.</summary>

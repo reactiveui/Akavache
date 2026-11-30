@@ -64,9 +64,7 @@ public class LegacyFileLocationTests
     public async Task WithLegacyFileLocation_ReturnsSameBuilder_ForFluentChaining()
     {
         // Arrange
-#pragma warning disable CS0618 // Type or member is obsolete
         var builder = CacheDatabase.CreateBuilder();
-#pragma warning restore CS0618 // Type or member is obsolete
 
         // Act
         var result = builder.WithLegacyFileLocation();
@@ -81,8 +79,7 @@ public class LegacyFileLocationTests
     public async Task WithLegacyFileLocation_CanBeChainedWithOtherMethods()
     {
         // Arrange & Act
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName("TestApp")
+        var builder = CacheDatabase.CreateBuilder("TestApp")
             .WithLegacyFileLocation()
             .WithSerializer<SystemJsonSerializer>();
 
@@ -102,12 +99,10 @@ public class LegacyFileLocationTests
         // Arrange
         const string appName = "LegacyPathTest";
 
-        var defaultBuilder = CacheDatabase.CreateBuilder()
-            .WithApplicationName(appName)
+        var defaultBuilder = CacheDatabase.CreateBuilder(appName)
             .WithSerializer<SystemJsonSerializer>();
 
-        var legacyBuilder = CacheDatabase.CreateBuilder(FileLocationOption.Legacy)
-            .WithApplicationName(appName)
+        var legacyBuilder = CacheDatabase.CreateBuilder(appName, FileLocationOption.Legacy)
             .WithSerializer<SystemJsonSerializer>();
 
         // Act
@@ -127,8 +122,7 @@ public class LegacyFileLocationTests
     {
         // Arrange
         const string appName = "LegacyDirTest";
-        var builder = CacheDatabase.CreateBuilder(FileLocationOption.Legacy)
-            .WithApplicationName(appName)
+        var builder = CacheDatabase.CreateBuilder(appName, FileLocationOption.Legacy)
             .WithSerializer<SystemJsonSerializer>();
 
         // Act
@@ -146,8 +140,7 @@ public class LegacyFileLocationTests
     {
         // Arrange
         const string appName = "LegacySecureDirTest";
-        var builder = CacheDatabase.CreateBuilder(FileLocationOption.Legacy)
-            .WithApplicationName(appName)
+        var builder = CacheDatabase.CreateBuilder(appName, FileLocationOption.Legacy)
             .WithSerializer<SystemJsonSerializer>();
 
         // Act
@@ -165,8 +158,7 @@ public class LegacyFileLocationTests
     {
         // Arrange
         const string appName = "LegacyLocalMachineDirTest";
-        var builder = CacheDatabase.CreateBuilder(FileLocationOption.Legacy)
-            .WithApplicationName(appName)
+        var builder = CacheDatabase.CreateBuilder(appName, FileLocationOption.Legacy)
             .WithSerializer<SystemJsonSerializer>();
 
         // Act
@@ -295,12 +287,10 @@ public class LegacyFileLocationTests
         // Arrange
         const string appName = "LegacySettingsPathTest";
 
-        var defaultBuilder = CacheDatabase.CreateBuilder()
-            .WithApplicationName(appName)
+        var defaultBuilder = CacheDatabase.CreateBuilder(appName)
             .WithSerializer<SystemJsonSerializer>();
 
-        var legacyBuilder = CacheDatabase.CreateBuilder(FileLocationOption.Legacy)
-            .WithApplicationName(appName)
+        var legacyBuilder = CacheDatabase.CreateBuilder(appName, FileLocationOption.Legacy)
             .WithSerializer<SystemJsonSerializer>();
 
         // Act

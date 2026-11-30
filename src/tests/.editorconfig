@@ -1,7 +1,3 @@
-# Inherits from ../../.editorconfig - no `root = true` here on purpose so the
-# rules in the repo-level config still apply. This file only lists overrides
-# that are tests-specific.
-
 [*.cs]
 
 ###################
@@ -17,18 +13,9 @@ dotnet_diagnostic.CA2213.severity = none # Disposable fields should be disposed
 # PerformanceSharp / StyleSharp test relaxations imported from Primitives
 ###################
 dotnet_diagnostic.SST1432.severity = none # Test fixtures need not be static
+dotnet_diagnostic.SST2334.severity = none # Fixtures and models are read through assertions, not a debugger summary
 dotnet_diagnostic.SST2410.severity = none # A test creates the disposable it is asserting about; the test process owns it and exits
 performancesharp.avoid_linq_on_hot_path = false
 dotnet_diagnostic.PSH1100.severity = none # Tests can use LINQ for clarity
 dotnet_diagnostic.PSH1101.severity = error # In tests, simplify LINQ Where plus terminal calls instead of banning LINQ
 dotnet_diagnostic.PSH1102.severity = error # In tests, simplify LINQ type filters instead of banning LINQ
-
-###################
-# Akavache test-suite specifics
-###################
-
-dotnet_diagnostic.SST2485.severity = none # Test fakes deliberately throw NotImplementedException
-dotnet_diagnostic.SES1202.severity = none # A string literal is passed where a credential is expected - test fixtures supply their own throwaway passwords
-dotnet_diagnostic.IDE0200.severity = none # Lambda expression can be removed - the method-group overload of Assert.That never invokes the delegate, so throw-matchers silently pass
-
-dotnet_diagnostic.SST2209.severity = none # A null-forgiving operator has no local effect - test fixtures are deliberately nullable, so they are load-bearing

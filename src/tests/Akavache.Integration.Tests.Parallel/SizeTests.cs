@@ -469,7 +469,6 @@ public class SizeTests
     /// <summary>Tests that Equals(object?) handles matching Size, non-matching Size, different type and null.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
-    [SuppressMessage("Performance", "CA1508:Avoid dead conditional code", Justification = "Test deliberately verifies Equals(null) returns false; the analyzer can't model the boxed object cast.")]
     public async Task SizeEqualsObjectShouldWork()
     {
         // Arrange
@@ -477,15 +476,16 @@ public class SizeTests
         object sameBoxed = new Size(ReferenceWidth, ReferenceHeight);
         object differentBoxed = new Size(LargerWidth, ReferenceHeight);
         object notASize = "not a size";
-        object? nullObj = null;
+        object?[] nonMatches = [differentBoxed, notASize, null];
 
         using (Assert.Multiple())
         {
             // Act & Assert
             await Assert.That(size1.Equals(sameBoxed)).IsTrue();
-            await Assert.That(size1.Equals(differentBoxed)).IsFalse();
-            await Assert.That(size1.Equals(notASize)).IsFalse();
-            await Assert.That(size1.Equals(nullObj)).IsFalse();
+            foreach (var other in nonMatches)
+            {
+                await Assert.That(size1.Equals(other)).IsFalse();
+            }
         }
     }
 

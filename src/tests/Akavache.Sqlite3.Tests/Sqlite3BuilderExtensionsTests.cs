@@ -88,8 +88,7 @@ public class Sqlite3BuilderExtensionsTests
         Sqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
         using (Utility.WithEmptyDirectory(out _))
         {
-            var builder = CacheDatabase.CreateBuilder()
-                .WithApplicationName($"WithSqliteDefaultsTest_{Guid.NewGuid():N}")
+            var builder = CacheDatabase.CreateBuilder($"WithSqliteDefaultsTest_{Guid.NewGuid():N}")
                 .WithSerializer<SystemJsonSerializer>();
 
             var result = builder.WithSqliteDefaults();
@@ -132,8 +131,7 @@ public class Sqlite3BuilderExtensionsTests
     [Test]
     public async Task CreateSqliteCacheShouldThrowOnEmptyName()
     {
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName("CreateSqliteCacheEmptyName")
+        var builder = CacheDatabase.CreateBuilder("CreateSqliteCacheEmptyName")
             .WithSerializer<SystemJsonSerializer>();
 
         await Assert.That(() => Sqlite3.SqliteCacheNameExtensions.CreateSqliteCache(string.Empty, builder))
@@ -145,8 +143,7 @@ public class Sqlite3BuilderExtensionsTests
     [Test]
     public async Task CreateSqliteCacheShouldThrowWhenNoSerializer()
     {
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName("CreateSqliteCacheNoSerializer");
+        var builder = CacheDatabase.CreateBuilder("CreateSqliteCacheNoSerializer");
 
         await Assert.That(() => Sqlite3.SqliteCacheNameExtensions.CreateSqliteCache(UserAccountSlot, builder))
             .Throws<InvalidOperationException>();
@@ -170,8 +167,7 @@ public class Sqlite3BuilderExtensionsTests
     public async Task CreateSqliteCacheShouldCreateCacheWithLegacyAndForcedDateTimeKind()
     {
         Sqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName($"CreateSqliteCacheHappy_{Guid.NewGuid():N}")
+        var builder = CacheDatabase.CreateBuilder($"CreateSqliteCacheHappy_{Guid.NewGuid():N}")
             .WithSerializer<SystemJsonSerializer>()
             .WithLegacyFileLocation()
             .UseForcedDateTimeKind(DateTimeKind.Utc);
@@ -208,7 +204,7 @@ public class Sqlite3BuilderExtensionsTests
     /// <returns>A new <see cref="IAkavacheBuilder"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IAkavacheBuilder CreateBuilder(string applicationName) =>
-        CacheDatabase.CreateBuilder().WithApplicationName(applicationName);
+        CacheDatabase.CreateBuilder(applicationName);
 
     /// <summary>
     /// Minimal fake IAkavacheBuilder used to force empty-ApplicationName scenarios that

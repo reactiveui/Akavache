@@ -13,6 +13,9 @@ namespace Akavache.Tests;
 [Category("Akavache")]
 public class LoginExtensionsTests
 {
+    /// <summary>A placeholder credential used only by this test class.</summary>
+    private const string PlaceholderPassword = "testpass";
+
     /// <summary>File name of the encrypted database each login test creates in its own temporary directory.</summary>
     private const string LoginDatabaseFileName = "login_test.db";
 
@@ -220,8 +223,8 @@ public class LoginExtensionsTests
 
         // Save against the default host explicitly, so erasing it can only succeed if the
         // host-less overload resolves to that same host.
-        cache.SaveLogin("defaultuser", "defaultpassword", LoginExtensions.DefaultHost).WaitForCompletion();
-        cache.SaveLogin(namedUser, "namedpassword", namedHost).WaitForCompletion();
+        cache.SaveLogin("defaultuser", PlaceholderPassword, LoginExtensions.DefaultHost).WaitForCompletion();
+        cache.SaveLogin(namedUser, PlaceholderPassword, namedHost).WaitForCompletion();
 
         cache.EraseLogin().WaitForCompletion();
 
@@ -493,7 +496,7 @@ public class LoginExtensionsTests
             try
             {
                 // Save a login first
-                cache.SaveLogin("testuser", "testpass", host).WaitForCompletion();
+                cache.SaveLogin("testuser", PlaceholderPassword, host).WaitForCompletion();
 
                 // Erase it once
                 cache.EraseLogin(host).WaitForCompletion();

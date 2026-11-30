@@ -51,14 +51,14 @@ public class BitmapImageExtensionsTests
     /// <summary>Repeated URL loads decode the cached bytes for each URL overload.</summary>
     /// <param name="overload">The URL overload to exercise.</param>
     /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Arguments(0)]
-    [Arguments(1)]
-    [Arguments(2)]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Exercises the public string URL overload alongside the Uri overloads.")]
+    [Test]
+    [Arguments(0)]
+    [Arguments(1)]
+    [Arguments(2)]
     public async Task LoadImageFromUrl_RepeatedLoads_DecodeCachedBytes(int overload)
     {
         const int RequestCount = 2;
@@ -159,11 +159,11 @@ public class BitmapImageExtensionsTests
 
     /// <summary>Tests that LoadImageFromUrl throws ArgumentNullException when cache is null.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public Task LoadImageFromUrlShouldThrowArgumentNullExceptionWhenCacheIsNull()
     {
         try
@@ -204,11 +204,11 @@ public class BitmapImageExtensionsTests
 
     /// <summary>Tests that LoadImageFromUrl with key throws ArgumentNullException when cache is null.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public Task LoadImageFromUrlWithKeyShouldThrowArgumentNullExceptionWhenCacheIsNull()
     {
         try
@@ -490,11 +490,11 @@ public class BitmapImageExtensionsTests
     /// cache already contains valid data for the URL key.
     /// </summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageFromUrlStringShouldReturnBitmapFromCachedData()
     {
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
@@ -531,11 +531,11 @@ public class BitmapImageExtensionsTests
     /// when the cache already contains valid data for the supplied key.
     /// </summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageFromUrlWithKeyAndStringShouldReturnBitmapFromCachedData()
     {
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
@@ -575,11 +575,11 @@ public class BitmapImageExtensionsTests
     /// while forwarding the desired width and height to the loader.
     /// </summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageFromUrlWithDimensionsShouldPassThroughToLoader()
     {
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
@@ -592,6 +592,73 @@ public class BitmapImageExtensionsTests
             .SubscribeGetValue();
 
         await Assert.That(loaded).IsNotNull();
+    }
+
+    /// <summary>Tests that the fullest LoadImageFromUrl string overload loads cached data using the URL as the key.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [SuppressMessage(
+        "Usage",
+        "CA2234:Pass system uri objects instead of strings",
+        Justification = "Exercises the public string URL overload.")]
+    [Test]
+    public async Task LoadImageFromUrlStringWithEveryArgumentShouldReturnBitmapFromCachedData()
+    {
+        using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
+        const string url = "http://example.com/every_argument.png";
+
+        cache.Insert(url, CreateValidImageBytes()).WaitForCompletion();
+
+        var first = cache.LoadImageFromUrl(url, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null).SubscribeGetValue();
+        var second = cache.LoadImageFromUrl(url, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null).SubscribeGetValue();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(first).IsNotNull();
+            await Assert.That(second).IsNotNull();
+        }
+    }
+
+    /// <summary>Tests that the fullest keyed LoadImageFromUrl string overload loads cached data stored under the key.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [SuppressMessage(
+        "Usage",
+        "CA2234:Pass system uri objects instead of strings",
+        Justification = "Exercises the public string URL overload.")]
+    [Test]
+    public async Task LoadImageFromUrlKeyStringWithEveryArgumentShouldReturnBitmapFromCachedData()
+    {
+        using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
+        const string key = "every_argument_key";
+        const string url = "http://example.com/every_argument_keyed.png";
+
+        cache.Insert(key, CreateValidImageBytes()).WaitForCompletion();
+
+        var loaded = cache.LoadImageFromUrl(key, url, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null).SubscribeGetValue();
+
+        await Assert.That(loaded).IsNotNull();
+    }
+
+    /// <summary>Tests that the string LoadImageFromUrl overloads reject a missing key or URL before any request is made.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [SuppressMessage(
+        "Usage",
+        "CA2234:Pass system uri objects instead of strings",
+        Justification = "Exercises the public string URL overload.")]
+    [Test]
+    public async Task LoadImageFromUrlStringShouldRejectMissingKeyOrUrl()
+    {
+        using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
+        const string url = "http://example.com/rejected.png";
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(() => cache.LoadImageFromUrl((string)null!, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null)).Throws<ArgumentNullException>();
+            await Assert.That(() => cache.LoadImageFromUrl(string.Empty, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null)).Throws<ArgumentException>();
+            await Assert.That(() => cache.LoadImageFromUrl(null!, url, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null)).Throws<ArgumentNullException>();
+            await Assert.That(() => cache.LoadImageFromUrl(" ", url, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null)).Throws<ArgumentException>();
+            await Assert.That(() => cache.LoadImageFromUrl("key", (string)null!, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null)).Throws<ArgumentNullException>();
+            await Assert.That(() => cache.LoadImageFromUrl("key", string.Empty, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null)).Throws<ArgumentException>();
+        }
     }
 
     /// <summary>Tests that LoadImage surfaces an IOException when the bitmap loader returns null for otherwise valid bytes.</summary>
@@ -620,11 +687,11 @@ public class BitmapImageExtensionsTests
 
     /// <summary>Tests LoadImageFromUrl(string) throws on null cache.</summary>
     /// <returns>A task.</returns>
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageFromUrlStringShouldThrowOnNullCache() =>
         await Assert.That(static () => BitmapImageExtensions.LoadImageFromUrl(null!, SampleImageUrl))
             .Throws<ArgumentNullException>();
@@ -639,11 +706,11 @@ public class BitmapImageExtensionsTests
 
     /// <summary>Tests LoadImageFromUrl(key, string) throws on null cache.</summary>
     /// <returns>A task.</returns>
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageFromUrlKeyStringShouldThrowOnNullCache() =>
         await Assert.That(static () =>
                 BitmapImageExtensions.LoadImageFromUrl(
@@ -789,13 +856,13 @@ public class BitmapImageExtensionsTests
     /// <param name="fetchAlways">Whether the caller demanded a fresh download.</param>
     /// <param name="expectedByteLength">Byte length of the buffer the loader is expected to decode.</param>
     /// <returns>A task representing the asynchronous test operation.</returns>
-    [Arguments(false, SeededImageByteLength)]
-    [Arguments(true, CacheBackedHttpService.DownloadedPayloadLength)]
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Arguments(false, SeededImageByteLength)]
+    [Arguments(true, CacheBackedHttpService.DownloadedPayloadLength)]
+    [Test]
     public async Task LoadImageFromUrlWithFetchAlwaysShouldDecodeAtNativeSize(bool fetchAlways, int expectedByteLength)
     {
         const string url = "http://example.com/fetch_always_string.png";
@@ -820,11 +887,11 @@ public class BitmapImageExtensionsTests
     /// re-downloading it, decodes it at the requested width and leaves the height unasked-for.
     /// </summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageFromUrlAtWidthShouldDecodeCachedBytesAtNativeHeight()
     {
         const string url = "http://example.com/width_only_string.png";
@@ -926,13 +993,13 @@ public class BitmapImageExtensionsTests
     /// <param name="fetchAlways">Whether the caller demanded a fresh download.</param>
     /// <param name="expectedByteLength">Byte length of the buffer the loader is expected to decode.</param>
     /// <returns>A task representing the asynchronous test operation.</returns>
-    [Arguments(false, SeededImageByteLength)]
-    [Arguments(true, CacheBackedHttpService.DownloadedPayloadLength)]
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Arguments(false, SeededImageByteLength)]
+    [Arguments(true, CacheBackedHttpService.DownloadedPayloadLength)]
+    [Test]
     public async Task LoadImageFromUrlWithKeyAndFetchAlwaysShouldDecodeAtNativeSize(bool fetchAlways, int expectedByteLength)
     {
         const string key = "keyed_fetch_always_string";
@@ -958,11 +1025,11 @@ public class BitmapImageExtensionsTests
     /// under the key and decodes it at the requested width with no height.
     /// </summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageFromUrlWithKeyAtWidthShouldDecodeCachedBytesAtNativeHeight()
     {
         const string key = "keyed_width_only_string";
@@ -988,11 +1055,11 @@ public class BitmapImageExtensionsTests
     /// dimensions and leaves the cached entry without an expiration.
     /// </summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
-    [Test]
     [SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageFromUrlWithKeyAtSizeShouldDecodeCachedBytesWithoutAnExpiration()
     {
         const string key = "keyed_sized_string";

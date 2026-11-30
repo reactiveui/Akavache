@@ -13,10 +13,13 @@ namespace Akavache.Tests;
 [InheritsTests]
 public class EncryptedSqliteBlobCacheDownloadTests : BlobCacheDownloadTestsBase
 {
+    /// <summary>A placeholder credential used only by this test class.</summary>
+    private const string PlaceholderPassword = "test-password";
+
     /// <inheritdoc/>
     protected override IBlobCache CreateBlobCache(string path, ISerializer serializer)
     {
         var dbPath = Path.Combine(path, $"encrypted_blob{Guid.NewGuid()}.db");
-        return new EncryptedSqliteBlobCache(dbPath, "test-password", serializer, ImmediateSequencer.Instance);
+        return new EncryptedSqliteBlobCache(dbPath, PlaceholderPassword, serializer, ImmediateSequencer.Instance);
     }
 }

@@ -244,6 +244,66 @@ public class HttpExtensionsDownloadUrlDefaultsTests
             expectedMethod: HttpMethod.Get,
             expectedHeaders: null);
 
+    /// <summary>A download given only an expiration fetches with GET and stores the response under the URL with that expiration.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task DownloadUrlStringWithExpirationShouldFetchWithGetAndApplyTheExpiration() =>
+        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+            static (cache, _) => cache.DownloadUrl(SampleUrl, LapsedMoment()),
+            expectedKey: SampleUrl,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Get,
+            expectedHeaders: null);
+
+    /// <summary>A download given a fetch flag and an expiration fetches with GET and stores the response with that expiration.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task DownloadUrlStringWithFetchFlagAndExpirationShouldApplyTheExpiration() =>
+        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+            static (cache, _) => cache.DownloadUrl(SampleUrl, false, LapsedMoment()),
+            expectedKey: SampleUrl,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Get,
+            expectedHeaders: null);
+
+    /// <summary>A keyed download given a fetch flag and an expiration fetches with GET and stores the response under the key with that expiration.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task DownloadUrlKeyStringWithFetchFlagAndExpirationShouldApplyTheExpiration() =>
+        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+            static (cache, _) => cache.DownloadUrl(ExplicitKey, SampleUrl, false, LapsedMoment()),
+            expectedKey: ExplicitKey,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Get,
+            expectedHeaders: null);
+
+    /// <summary>The fullest string overload forwards the method, headers, fetch flag and expiration it was given.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task DownloadUrlStringWithEveryArgumentShouldForwardThemAll() =>
+        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+            static (cache, _) => cache.DownloadUrl(SampleUrl, HttpMethod.Post, SampleHeaders, false, LapsedMoment()),
+            expectedKey: SampleUrl,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Post,
+            expectedHeaders: SampleHeaders);
+
+    /// <summary>The fullest keyed string overload forwards the method, headers, fetch flag and expiration it was given.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task DownloadUrlKeyStringWithEveryArgumentShouldForwardThemAll() =>
+        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+            static (cache, _) => cache.DownloadUrl(ExplicitKey, SampleUrl, HttpMethod.Post, SampleHeaders, false, LapsedMoment()),
+            expectedKey: ExplicitKey,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Post,
+            expectedHeaders: SampleHeaders);
+
     /// <summary>Gets a moment that has already passed, so an entry stored with it is expired on arrival.</summary>
     /// <returns>An expiration in the past.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -39,19 +39,17 @@ public class SerializationCompatibilityTests
         DateTime Date { get; set; }
     }
 
-    /// <summary>Gets all combinations of serializers for cross-compatibility testing.</summary>
-    /// <returns>All serializer combinations as tuples wrapped in Func for test isolation.</returns>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Design",
-        "CA1024:Use properties where appropriate",
-        Justification = "Method returns a lazy enumerable used as a TUnit data source — property semantics aren't appropriate.")]
-    public static IEnumerable<(Func<ISerializer> WriteSerializer, Func<ISerializer> ReadSerializer)> GetSerializerCombinations()
+    /// <summary>Gets all combinations of serializers for cross-compatibility testing, as tuples wrapped in Func for test isolation.</summary>
+    public static IEnumerable<(Func<ISerializer> WriteSerializer, Func<ISerializer> ReadSerializer)> SerializerCombinations
     {
-        foreach (var writeSerializer in Serializers)
+        get
         {
-            foreach (var readSerializer in Serializers)
+            foreach (var writeSerializer in Serializers)
             {
-                yield return (() => writeSerializer, () => readSerializer);
+                foreach (var readSerializer in Serializers)
+                {
+                    yield return (() => writeSerializer, () => readSerializer);
+                }
             }
         }
     }
@@ -94,7 +92,7 @@ public class SerializationCompatibilityTests
     /// <returns>A task representing the asynchronous test operation.</returns>
     /// <exception cref="InvalidOperationException">Thrown when a supported serializer combination fails to round-trip.</exception>
     [Test]
-    [MethodDataSource(nameof(GetSerializerCombinations))]
+    [MethodDataSource(nameof(SerializerCombinations))]
     public async Task CrossSerializerCompatibilityShouldWork(
         Func<ISerializer> writeSerializerFactory,
         Func<ISerializer> readSerializerFactory)

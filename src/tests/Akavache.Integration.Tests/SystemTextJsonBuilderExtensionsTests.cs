@@ -139,5 +139,5 @@ public class SystemTextJsonBuilderExtensionsTests
     /// <returns>A new builder instance.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IAkavacheBuilder CreateBuilder(string applicationName) =>
-        CacheDatabase.CreateBuilder().WithApplicationName(applicationName);
+        CacheDatabase.CreateBuilder(applicationName);
 }

@@ -127,11 +127,11 @@ public static class CacheDatabase
     /// <param name="applicationName">The application name for cache directories. Must not be null or whitespace.</param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="applicationName"/> is null or whitespace.</exception>
     /// <exception cref="InvalidOperationException">Failed to create an AkavacheBuilder instance.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [SuppressMessage(
         "Design",
         "SST2307:Type parameter appears in no parameter",
         Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [RequiresUnreferencedCode("Serializers require types to be preserved for serialization.")]
     public static void Initialize<T>(string applicationName)
         where T : class, ISerializer, new() =>
@@ -143,11 +143,11 @@ public static class CacheDatabase
     /// <param name="fileLocationOption">The file location option.</param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="applicationName"/> is null or whitespace.</exception>
     /// <exception cref="InvalidOperationException">Failed to create an AkavacheBuilder instance.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [SuppressMessage(
         "Design",
         "SST2307:Type parameter appears in no parameter",
         Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [RequiresUnreferencedCode("Serializers require types to be preserved for serialization.")]
     public static void Initialize<T>(string applicationName, FileLocationOption fileLocationOption)
        where T : class, ISerializer, new() => SetBuilder(CreateBuilder(applicationName, fileLocationOption)
@@ -186,11 +186,11 @@ public static class CacheDatabase
     /// <param name="applicationName">The application name for cache directories. Must not be null or whitespace.</param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="applicationName"/> is null or whitespace.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="configure"/> is null.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [SuppressMessage(
         "Design",
         "SST2307:Type parameter appears in no parameter",
         Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [RequiresUnreferencedCode("Serializers require types to be preserved for serialization.")]
     public static void Initialize<T>(Action<IAkavacheBuilder> configure, string applicationName)
         where T : class, ISerializer, new() =>
@@ -282,12 +282,12 @@ public static class CacheDatabase
     /// <returns>
     /// A new Akavache builder instance.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [Obsolete("Use CreateBuilder(string applicationName, ...) which requires an explicit application name.", false)]
     [SuppressMessage(
         "Design",
         "SST2310:Deprecated member should be removed once its last caller is gone",
         Justification = "Retained deliberately for one release so consumers can migrate to the overload that requires an application name.")]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Obsolete("Use CreateBuilder(string applicationName, ...) which requires an explicit application name.", false)]
     public static IAkavacheBuilder CreateBuilder() =>
         CreateBuilder(FileLocationOption.Default);
 
@@ -296,12 +296,12 @@ public static class CacheDatabase
     /// <returns>
     /// A new Akavache builder instance.
     /// </returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [Obsolete("Use CreateBuilder(string applicationName, ...) which requires an explicit application name.", false)]
     [SuppressMessage(
         "Design",
         "SST2310:Deprecated member should be removed once its last caller is gone",
         Justification = "Retained deliberately for one release so consumers can migrate to the overload that requires an application name.")]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Obsolete("Use CreateBuilder(string applicationName, ...) which requires an explicit application name.", false)]
     public static IAkavacheBuilder CreateBuilder(FileLocationOption fileLocationOption) => new AkavacheBuilder(fileLocationOption);
 
     /// <summary>Resets all CacheDatabase state for testing purposes.</summary>

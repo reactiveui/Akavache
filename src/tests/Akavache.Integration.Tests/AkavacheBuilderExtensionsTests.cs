@@ -326,8 +326,7 @@ public class AkavacheBuilderExtensionsTests
     [Test]
     public async Task WithInMemoryShouldWorkWithSerializer()
     {
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName("TestApp_WithInMemory")
+        var builder = CacheDatabase.CreateBuilder("TestApp_WithInMemory")
             .WithSerializer<SystemJsonSerializer>()
             .WithInMemory();
 
@@ -721,8 +720,7 @@ public class AkavacheBuilderExtensionsTests
     [Test]
     public async Task WithInMemoryShouldReturnSameBuilder()
     {
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName("TestApp_WithInMemoryChain")
+        var builder = CacheDatabase.CreateBuilder("TestApp_WithInMemoryChain")
             .WithSerializer<SystemJsonSerializer>();
 
         var result = builder.WithInMemory();
@@ -854,8 +852,7 @@ public class AkavacheBuilderExtensionsTests
     /// <returns>A freshly built <see cref="IAkavacheInstance"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IAkavacheInstance CreateInstance(string applicationName) =>
-        CacheDatabase.CreateBuilder()
-            .WithApplicationName(applicationName)
+        CacheDatabase.CreateBuilder(applicationName)
             .WithSerializer<SystemJsonSerializer>()
             .WithInMemoryDefaults()
             .Build();

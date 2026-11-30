@@ -15,10 +15,6 @@ using Targets = System.AttributeTargets;
 namespace System.Diagnostics.CodeAnalysis;
 
 /// <summary>Indicates that the specified method requires the ability to generate new code at runtime, for example through <see cref="System.Reflection"/>.</summary>
-[SuppressMessage(
-    "Design",
-    "SST2324:Do not declare a member more accessible than its containing type",
-    Justification = "Mirrors the shape of the corresponding BCL type (System.RequiresDynamicCodeAttribute); the polyfill compiles only where the BCL lacks it.")]
 [ExcludeFromCodeCoverage]
 [DebuggerNonUserCode]
 [AttributeUsage(

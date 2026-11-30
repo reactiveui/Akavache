@@ -31,6 +31,9 @@ public class HttpServiceDownloadUrlDefaultsTests
     /// <summary>The cache key supplied to the overloads that take one.</summary>
     private const string ExplicitKey = "explicit-key";
 
+    /// <summary>How far in the past the expiration-taking overloads are pointed, so the stored entry lapses at once.</summary>
+    private const int LapsedMinutes = 1;
+
     /// <summary>A request body supplied to the <c>MakeWebRequest</c> overloads that take one.</summary>
     private const string RequestBody = "request-body";
 
@@ -242,4 +245,45 @@ public class HttpServiceDownloadUrlDefaultsTests
             await Assert.That(issued.Timeout).IsNull();
         }
     }
+
+    /// <summary>The fullest string overload forwards the method, headers, fetch flag and expiration it was given.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task DownloadUrlStringWithEveryArgumentShouldForwardThemAll() =>
+        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+            static (cache, service) => service.DownloadUrl(cache, SampleUrl, HttpMethod.Post, SampleHeaders, false, LapsedMoment()),
+            expectedKey: SampleUrl,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Post,
+            expectedHeaders: SampleHeaders);
+
+    /// <summary>A keyed download with only a method sends no headers and stores the response under the caller's key, which then serves the repeat.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task DownloadUrlKeyStringWithMethodShouldSendNoHeadersAndCacheUnderTheKey() =>
+        DownloadOverloadAssertions.AssertRepeatServedFromCache(
+            static (cache, service) => service.DownloadUrl(cache, ExplicitKey, SampleUrl, HttpMethod.Post),
+            expectedKey: ExplicitKey,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Post,
+            expectedHeaders: null);
+
+    /// <summary>The fullest keyed string overload forwards the method, headers, fetch flag and expiration it was given.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task DownloadUrlKeyStringWithEveryArgumentShouldForwardThemAll() =>
+        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+            static (cache, service) => service.DownloadUrl(cache, ExplicitKey, SampleUrl, HttpMethod.Post, SampleHeaders, false, LapsedMoment()),
+            expectedKey: ExplicitKey,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Post,
+            expectedHeaders: SampleHeaders);
+
+    /// <summary>Gets a moment that has already passed, so an entry stored with it is expired on arrival.</summary>
+    /// <returns>An expiration in the past.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static DateTimeOffset LapsedMoment() => TimeProvider.System.GetUtcNow().AddMinutes(-LapsedMinutes);
 }

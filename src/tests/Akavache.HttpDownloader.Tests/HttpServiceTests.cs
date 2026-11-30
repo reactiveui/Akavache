@@ -215,10 +215,6 @@ public class HttpServiceTests
     /// <summary>Tests that HttpService handles null headers gracefully.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2234:Pass system uri objects instead of strings",
-        Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
     public async Task HttpServiceShouldHandleNullHeadersGracefully()
     {
         // Arrange
@@ -232,7 +228,7 @@ public class HttpServiceTests
             var observable = httpService.DownloadUrl(
                 cache,
                 "test_key",
-                $"{_testServer!.BaseUrl}status/200",
+                new Uri($"{_testServer!.BaseUrl}status/200"),
                 HttpMethod.Get);
 
             // Assert - Observable should be created without error
@@ -248,10 +244,6 @@ public class HttpServiceTests
     /// <summary>Tests that HttpService handles different HTTP methods.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2234:Pass system uri objects instead of strings",
-        Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
     public async Task HttpServiceShouldHandleDifferentHttpMethods()
     {
         // Arrange
@@ -263,11 +255,11 @@ public class HttpServiceTests
         {
             // Act & Assert - Should create observables for different methods without error
             var getObservable =
-                httpService.DownloadUrl(cache, "get_key", $"{_testServer!.BaseUrl}status/200", HttpMethod.Get);
+                httpService.DownloadUrl(cache, "get_key", new Uri($"{_testServer!.BaseUrl}status/200"), HttpMethod.Get);
             var postObservable =
-                httpService.DownloadUrl(cache, "post_key", $"{_testServer!.BaseUrl}status/200", HttpMethod.Post);
+                httpService.DownloadUrl(cache, "post_key", new Uri($"{_testServer!.BaseUrl}status/200"), HttpMethod.Post);
             var putObservable =
-                httpService.DownloadUrl(cache, "put_key", $"{_testServer!.BaseUrl}status/200", HttpMethod.Put);
+                httpService.DownloadUrl(cache, "put_key", new Uri($"{_testServer!.BaseUrl}status/200"), HttpMethod.Put);
 
             using (Assert.Multiple())
             {
@@ -286,10 +278,6 @@ public class HttpServiceTests
     /// <summary>Tests that HttpService respects fetchAlways parameter.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2234:Pass system uri objects instead of strings",
-        Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
     public async Task HttpServiceShouldRespectFetchAlwaysParameter()
     {
         // Arrange
@@ -301,12 +289,12 @@ public class HttpServiceTests
         var cachedObservable = httpService.DownloadUrl(
             cache,
             "cached_key",
-            $"{_testServer!.BaseUrl}status/200",
+            new Uri($"{_testServer!.BaseUrl}status/200"),
             HttpMethod.Get);
         var alwaysFetchObservable = httpService.DownloadUrl(
             cache,
             "always_key",
-            $"{_testServer!.BaseUrl}status/200",
+            new Uri($"{_testServer!.BaseUrl}status/200"),
             HttpMethod.Get,
             null,
             true);
@@ -322,10 +310,6 @@ public class HttpServiceTests
     /// <summary>Tests that HttpService supports absolute expiration.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2234:Pass system uri objects instead of strings",
-        Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
     public async Task HttpServiceShouldSupportAbsoluteExpiration()
     {
         // Arrange
@@ -340,7 +324,7 @@ public class HttpServiceTests
             var observable = httpService.DownloadUrl(
                 cache,
                 "expiry_key",
-                $"{_testServer!.BaseUrl}status/200",
+                new Uri($"{_testServer!.BaseUrl}status/200"),
                 HttpMethod.Get,
                 null,
                 false,
@@ -556,10 +540,6 @@ public class HttpServiceTests
     /// <summary>Tests ProcessWebResponse(string url) throws HttpRequestException when the response is not successful.</summary>
     /// <returns>A task.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2234:Pass system uri objects instead of strings",
-        Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
     public async Task ProcessWebResponseStringUrlShouldThrowOnNonSuccess()
     {
         using HttpResponseMessage response = new(HttpStatusCode.NotFound);
@@ -587,10 +567,6 @@ public class HttpServiceTests
     /// <summary>Tests ProcessWebResponse(string url) returns the content bytes on a successful response.</summary>
     /// <returns>A task.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2234:Pass system uri objects instead of strings",
-        Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
     public async Task ProcessWebResponseShouldReturnContentOnSuccess()
     {
         byte[] payload = [10, 20, 30];

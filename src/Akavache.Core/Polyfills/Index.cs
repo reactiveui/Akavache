@@ -19,10 +19,6 @@ namespace System;
 /// <remarks>
 /// Link: https://learn.microsoft.com/en-us/dotnet/api/system.index.
 /// </remarks>
-[SuppressMessage(
-    "Design",
-    "SST2324:Do not declare a member more accessible than its containing type",
-    Justification = "Mirrors the shape of the corresponding BCL type (System.Index); the polyfill compiles only where the BCL lacks it.")]
 [ExcludeFromCodeCoverage]
 [DebuggerNonUserCode]
 internal readonly struct Index : IEquatable<Index>
@@ -54,11 +50,6 @@ internal readonly struct Index : IEquatable<Index>
     /// <param name="value">The index value.</param>
     public static implicit operator Index(int value) => new(value);
 
-    /// <summary>Calculates the offset this index represents within a collection of the given length.</summary>
-    /// <param name="length">The length of the collection being indexed.</param>
-    /// <returns>The zero-based offset from the start of the collection.</returns>
-    public int GetOffset(int length) => _value < 0 ? length + _value + 1 : _value;
-
     /// <inheritdoc/>
     public bool Equals(Index other) => _value == other._value;
 
@@ -67,6 +58,11 @@ internal readonly struct Index : IEquatable<Index>
 
     /// <inheritdoc/>
     public override int GetHashCode() => _value;
+
+    /// <summary>Calculates the offset this index represents within a collection of the given length.</summary>
+    /// <param name="length">The length of the collection being indexed.</param>
+    /// <returns>The zero-based offset from the start of the collection.</returns>
+    internal int GetOffset(int length) => _value < 0 ? length + _value + 1 : _value;
 }
 
 #else

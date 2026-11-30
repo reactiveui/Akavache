@@ -19,10 +19,6 @@ namespace System;
 /// </remarks>
 [ExcludeFromCodeCoverage]
 [DebuggerNonUserCode]
-[SuppressMessage(
-    "Design",
-    "SST2324:Do not declare a member more accessible than its containing type",
-    Justification = "Mirrors the shape of the corresponding BCL type (System.HashCode); the polyfill compiles only where the BCL lacks it.")]
 internal struct HashCode : IEquatable<HashCode>
 {
     /// <summary>Odd prime multiplier; the conventional choice for a multiply-accumulate hash.</summary>
@@ -31,11 +27,26 @@ internal struct HashCode : IEquatable<HashCode>
     /// <summary>The running hash.</summary>
     private int _accumulator;
 
+    /// <summary>Not supported; matches the BCL, which forbids hashing the accumulator itself.</summary>
+    /// <returns>Never returns.</returns>
+    /// <exception cref="NotSupportedException">Always thrown.</exception>
+    public override readonly int GetHashCode() => throw new NotSupportedException("Call ToHashCode to retrieve the computed hash code.");
+
+    /// <summary>Accumulators are not comparable, so no instance is ever equal to another value.</summary>
+    /// <param name="obj">Ignored.</param>
+    /// <returns>Always <see langword="false"/>.</returns>
+    public override readonly bool Equals(object? obj) => false;
+
+    /// <summary>Accumulators are not comparable, so no instance is ever equal to another value.</summary>
+    /// <param name="other">Ignored.</param>
+    /// <returns>Always <see langword="false"/>.</returns>
+    public readonly bool Equals(HashCode other) => false;
+
     /// <summary>Combines a single value into a hash code.</summary>
     /// <typeparam name="T1">The type of the value.</typeparam>
     /// <param name="value1">The value to hash.</param>
     /// <returns>The combined hash code.</returns>
-    public static int Combine<T1>(T1 value1) => value1?.GetHashCode() ?? 0;
+    internal static int Combine<T1>(T1 value1) => value1?.GetHashCode() ?? 0;
 
     /// <summary>Combines two values into a hash code.</summary>
     /// <typeparam name="T1">The type of the first value.</typeparam>
@@ -44,7 +55,7 @@ internal struct HashCode : IEquatable<HashCode>
     /// <param name="value2">The second value.</param>
     /// <returns>The combined hash code.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Combine<T1, T2>(T1 value1, T2 value2) => (value1, value2).GetHashCode();
+    internal static int Combine<T1, T2>(T1 value1, T2 value2) => (value1, value2).GetHashCode();
 
     /// <summary>Combines three values into a hash code.</summary>
     /// <typeparam name="T1">The type of the first value.</typeparam>
@@ -55,7 +66,7 @@ internal struct HashCode : IEquatable<HashCode>
     /// <param name="value3">The third value.</param>
     /// <returns>The combined hash code.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Combine<T1, T2, T3>(T1 value1, T2 value2, T3 value3) =>
+    internal static int Combine<T1, T2, T3>(T1 value1, T2 value2, T3 value3) =>
         (value1, value2, value3).GetHashCode();
 
     /// <summary>Combines four values into a hash code.</summary>
@@ -69,26 +80,26 @@ internal struct HashCode : IEquatable<HashCode>
     /// <param name="value4">The fourth value.</param>
     /// <returns>The combined hash code.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Combine<T1, T2, T3, T4>(T1 value1, T2 value2, T3 value3, T4 value4) =>
+    internal static int Combine<T1, T2, T3, T4>(T1 value1, T2 value2, T3 value3, T4 value4) =>
         (value1, value2, value3, value4).GetHashCode();
 
     /// <summary>Adds a value to the running hash.</summary>
     /// <typeparam name="T">The type of the value.</typeparam>
     /// <param name="value">The value to add.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Add<T>(T value) => AddHash(value?.GetHashCode() ?? 0);
+    internal void Add<T>(T value) => AddHash(value?.GetHashCode() ?? 0);
 
     /// <summary>Adds a value to the running hash using a specific comparer.</summary>
     /// <typeparam name="T">The type of the value.</typeparam>
     /// <param name="value">The value to add.</param>
     /// <param name="comparer">The comparer used to obtain the value's hash code.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Add<T>(T value, IEqualityComparer<T>? comparer) =>
+    internal void Add<T>(T value, IEqualityComparer<T>? comparer) =>
         AddHash(value is null ? 0 : comparer?.GetHashCode(value) ?? value.GetHashCode());
 
     /// <summary>Adds each byte of the supplied span to the running hash.</summary>
     /// <param name="value">The bytes to add.</param>
-    public void AddBytes(ReadOnlySpan<byte> value)
+    internal void AddBytes(ReadOnlySpan<byte> value)
     {
         foreach (var b in value)
         {
@@ -99,32 +110,7 @@ internal struct HashCode : IEquatable<HashCode>
     /// <summary>Returns the accumulated hash code.</summary>
     /// <returns>The combined hash code of every added value.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly int ToHashCode() => _accumulator;
-
-    /// <summary>Not supported; matches the BCL, which forbids hashing the accumulator itself.</summary>
-    /// <returns>Never returns.</returns>
-    /// <exception cref="NotSupportedException">Always thrown.</exception>
-    public override readonly int GetHashCode() => throw new NotSupportedException("Call ToHashCode to retrieve the computed hash code.");
-
-    /// <summary>Not supported; matches the BCL, which forbids comparing accumulators.</summary>
-    /// <param name="obj">Ignored.</param>
-    /// <returns>Never returns.</returns>
-    /// <exception cref="NotSupportedException">Always thrown.</exception>
-    [SuppressMessage(
-        "Design",
-        "CA1065:Do not raise exceptions in unexpected locations",
-        Justification = "Polyfill mirrors System.HashCode, whose Equals throws NotSupportedException.")]
-    public override readonly bool Equals(object? obj) => throw new NotSupportedException("HashCode is a mutable accumulator and is not comparable.");
-
-    /// <summary>Not supported; matches the BCL, which forbids comparing accumulators.</summary>
-    /// <param name="other">Ignored.</param>
-    /// <returns>Never returns.</returns>
-    /// <exception cref="NotSupportedException">Always thrown.</exception>
-    [SuppressMessage(
-        "Design",
-        "CA1065:Do not raise exceptions in unexpected locations",
-        Justification = "Polyfill mirrors System.HashCode, whose Equals throws NotSupportedException.")]
-    public readonly bool Equals(HashCode other) => throw new NotSupportedException("HashCode is a mutable accumulator and is not comparable.");
+    internal readonly int ToHashCode() => _accumulator;
 
     /// <summary>Folds one component hash into the accumulator.</summary>
     /// <param name="hash">The component hash code.</param>

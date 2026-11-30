@@ -248,7 +248,6 @@ public class SqlitePclRawConnectionLegacyV10Tests
 
     /// <summary>Creates the legacy V10 CacheElement table using a direct SQLite connection.</summary>
     /// <param name="dbPath">The database file path.</param>
-    [SuppressMessage("StyleCop.CSharp.ReadabilityRules", "SA1118:Parameter should not span multiple lines", Justification = "Multi line sql statement. Needs the span.")]
     private static void CreateLegacyV10Table(string dbPath)
     {
         Batteries_V2.Init();

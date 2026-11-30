@@ -509,9 +509,7 @@ public class EncryptedSettingsCacheTests
         await TestHelper.EventuallyAsync(static () => AppBuilder.HasBeenBuilt).ConfigureAwait(false);
 
         await Assert.That(akavacheInstance).IsNotNull();
-#pragma warning disable CS0618 // Type or member is obsolete — deliberately asserts the legacy surface.
         await Assert.That(akavacheInstance!.ExecutingAssembly).IsNotNull();
-#pragma warning restore CS0618
         await Assert.That(akavacheInstance!.ApplicationRootPath).IsNotNull();
         await Assert.That(akavacheInstance.SettingsCachePath).IsNotNull();
 
@@ -519,10 +517,8 @@ public class EncryptedSettingsCacheTests
         // constructor — they default to null unless the caller opts into the
         // AOT-safe WithExecutingAssembly path. This test exercises the default
         // path and therefore expects null.
-#pragma warning disable CS0618 // Type or member is obsolete
         await Assert.That(akavacheInstance.ExecutingAssemblyName).IsNull();
         await Assert.That(akavacheInstance.Version).IsNull();
-#pragma warning restore CS0618
     }
 
     /// <summary>Creates a unique, human-readable test name prefix plus a GUID segment.</summary>

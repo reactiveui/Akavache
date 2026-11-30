@@ -14,10 +14,6 @@ namespace Akavache;
 #endif
 
 /// <summary>Provides extension methods for handling HTTP operations and stream operations.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Usage",
-    "CA2234:Pass System.Uri objects instead of strings",
-    Justification = "The string overloads are long-standing public API. Each is paired with a Uri overload it forwards to, so the Uri form is always available.")]
 public static class HttpExtensions
 {
     /// <summary>Per-cache HTTP service associations. Thread-safe, does not root the cache.</summary>
@@ -46,7 +42,7 @@ public static class HttpExtensions
         /// <returns>An observable that emits the downloaded bytes.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string key, string url, bool fetchAlways, DateTimeOffset? absoluteExpiration) =>
-            blobCache.DownloadUrl(key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, absoluteExpiration);
+            blobCache.DownloadUrlFromString(key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, absoluteExpiration);
 
         /// <summary>Downloads a URL and caches the result, using the default method and no extra headers.</summary>
         /// <param name="url">The URL to download.</param>
@@ -55,7 +51,7 @@ public static class HttpExtensions
         /// <returns>An observable that emits the downloaded bytes.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string url, bool fetchAlways, DateTimeOffset? absoluteExpiration) =>
-            blobCache.DownloadUrl(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, absoluteExpiration);
+            blobCache.DownloadUrlFromString(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, absoluteExpiration);
 
         /// <summary>Downloads a URL under an explicit cache key, using the default method and no extra headers.</summary>
         /// <param name="key">The cache key to store the response under.</param>
@@ -83,7 +79,7 @@ public static class HttpExtensions
         /// <returns>An observable that emits the downloaded bytes.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string key, string url, DateTimeOffset? absoluteExpiration) =>
-            blobCache.DownloadUrl(key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, absoluteExpiration);
+            blobCache.DownloadUrlFromString(key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, absoluteExpiration);
 
         /// <summary>Downloads a URL and gives the cached response an expiry.</summary>
         /// <param name="url">The URL to download.</param>
@@ -91,7 +87,7 @@ public static class HttpExtensions
         /// <returns>An observable that emits the downloaded bytes.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string url, DateTimeOffset? absoluteExpiration) =>
-            blobCache.DownloadUrl(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, absoluteExpiration);
+            blobCache.DownloadUrlFromString(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, absoluteExpiration);
 
         /// <summary>Downloads a URL under an explicit cache key and gives the cached response an expiry.</summary>
         /// <param name="key">The cache key to store the response under.</param>
@@ -119,7 +115,7 @@ public static class HttpExtensions
         /// <returns>An observable that emits the data downloaded from the URL.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string url) =>
-            blobCache.DownloadUrl(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
+            blobCache.DownloadUrlFromString(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
 
         /// <summary>
         /// Downloads data from an HTTP URL and inserts the result into the cache.
@@ -131,7 +127,7 @@ public static class HttpExtensions
         /// <returns>An observable that emits the data downloaded from the URL.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string url, HttpMethod? method) =>
-            blobCache.DownloadUrl(url, method, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
+            blobCache.DownloadUrlFromString(url, method, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
 
         /// <summary>
         /// Downloads data from an HTTP URL and inserts the result into the cache.
@@ -144,7 +140,7 @@ public static class HttpExtensions
         /// <returns>An observable that emits the data downloaded from the URL.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers) =>
-            blobCache.DownloadUrl(url, method, headers, false, (DateTimeOffset?)null);
+            blobCache.DownloadUrlFromString(url, method, headers, false, (DateTimeOffset?)null);
 
         /// <summary>
         /// Downloads data from an HTTP URL and inserts the result into the cache.
@@ -158,7 +154,7 @@ public static class HttpExtensions
         /// <returns>An observable that emits the data downloaded from the URL.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways) =>
-            blobCache.DownloadUrl(url, method, headers, fetchAlways, (DateTimeOffset?)null);
+            blobCache.DownloadUrlFromString(url, method, headers, fetchAlways, (DateTimeOffset?)null);
 
         /// <summary>
         /// Downloads data from an HTTP URL and inserts the result into the cache.
@@ -171,13 +167,9 @@ public static class HttpExtensions
         /// <param name="fetchAlways">A value indicating whether to force a web request to always be issued, skipping the cache.</param>
         /// <param name="absoluteExpiration">An optional expiration date for the cached data.</param>
         /// <returns>An observable that emits the data downloaded from the URL.</returns>
-        public IObservable<byte[]> DownloadUrl(string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways, DateTimeOffset? absoluteExpiration)
-        {
-            ArgumentExceptionHelper.ThrowIfNull(blobCache);
-            ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
-
-            return GetHttpService(blobCache).DownloadUrl(blobCache, new Uri(url), method, headers, fetchAlways, absoluteExpiration);
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<byte[]> DownloadUrl(string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways, DateTimeOffset? absoluteExpiration) =>
+            blobCache.DownloadUrlFromString(url, method, headers, fetchAlways, absoluteExpiration);
 
         /// <summary>Downloads a URL, optionally bypassing the cache, using the default method and no extra headers.</summary>
         /// <param name="url">The URL to download.</param>
@@ -185,7 +177,7 @@ public static class HttpExtensions
         /// <returns>An observable that emits the downloaded bytes.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string url, bool fetchAlways) =>
-            blobCache.DownloadUrl(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, (DateTimeOffset?)null);
+            blobCache.DownloadUrlFromString(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, (DateTimeOffset?)null);
 
         /// <summary>
         /// Download data from an HTTP URL and insert the result into the
@@ -274,7 +266,7 @@ public static class HttpExtensions
         /// <returns>The data downloaded from the URL.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string key, string url) =>
-            blobCache.DownloadUrl(key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
+            blobCache.DownloadUrlFromString(key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
 
         /// <summary>
         /// Download data from an HTTP URL and insert the result into the
@@ -287,7 +279,7 @@ public static class HttpExtensions
         /// <returns>The data downloaded from the URL.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string key, string url, HttpMethod? method) =>
-            blobCache.DownloadUrl(key, url, method, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
+            blobCache.DownloadUrlFromString(key, url, method, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
 
         /// <summary>
         /// Download data from an HTTP URL and insert the result into the
@@ -301,7 +293,7 @@ public static class HttpExtensions
         /// <returns>The data downloaded from the URL.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string key, string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers) =>
-            blobCache.DownloadUrl(key, url, method, headers, false, (DateTimeOffset?)null);
+            blobCache.DownloadUrlFromString(key, url, method, headers, false, (DateTimeOffset?)null);
 
         /// <summary>
         /// Download data from an HTTP URL and insert the result into the
@@ -316,7 +308,7 @@ public static class HttpExtensions
         /// <returns>The data downloaded from the URL.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string key, string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways) =>
-            blobCache.DownloadUrl(key, url, method, headers, fetchAlways, (DateTimeOffset?)null);
+            blobCache.DownloadUrlFromString(key, url, method, headers, fetchAlways, (DateTimeOffset?)null);
 
         /// <summary>
         /// Download data from an HTTP URL and insert the result into the
@@ -330,14 +322,9 @@ public static class HttpExtensions
         /// <param name="fetchAlways">Force a web request to always be issued, skipping the cache.</param>
         /// <param name="absoluteExpiration">An optional expiration date.</param>
         /// <returns>The data downloaded from the URL.</returns>
-        public IObservable<byte[]> DownloadUrl(string key, string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways, DateTimeOffset? absoluteExpiration)
-        {
-            ArgumentExceptionHelper.ThrowIfNull(blobCache);
-            ArgumentValidation.ThrowIfNullOrWhiteSpace(key);
-            ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
-
-            return GetHttpService(blobCache).DownloadUrl(blobCache, key, new Uri(url), method, headers, fetchAlways, absoluteExpiration);
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<byte[]> DownloadUrl(string key, string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways, DateTimeOffset? absoluteExpiration) =>
+            blobCache.DownloadUrlFromString(key, url, method, headers, fetchAlways, absoluteExpiration);
 
         /// <summary>Downloads a URL under an explicit cache key, optionally bypassing the cache.</summary>
         /// <param name="key">The cache key to store the response under.</param>
@@ -346,7 +333,7 @@ public static class HttpExtensions
         /// <returns>An observable that emits the downloaded bytes.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string key, string url, bool fetchAlways) =>
-            blobCache.DownloadUrl(key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, (DateTimeOffset?)null);
+            blobCache.DownloadUrlFromString(key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, (DateTimeOffset?)null);
 
         /// <summary>
         /// Download data from an HTTP URL and insert the result into the
@@ -431,6 +418,49 @@ public static class HttpExtensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string key, Uri url, bool fetchAlways) =>
             blobCache.DownloadUrl(key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, (DateTimeOffset?)null);
+
+        /// <summary>Downloads a string URL, parsing it once into a <see cref="Uri"/>.</summary>
+        /// <param name="url">The URL to download.</param>
+        /// <param name="method">The HTTP method to use for the request.</param>
+        /// <param name="headers">An optional collection containing HTTP request headers.</param>
+        /// <param name="fetchAlways">Whether to bypass the cache and always fetch.</param>
+        /// <param name="absoluteExpiration">An optional expiration date for the cached data.</param>
+        /// <returns>An observable that emits the downloaded bytes.</returns>
+        internal IObservable<byte[]> DownloadUrlFromString(
+            string url,
+            HttpMethod? method,
+            IEnumerable<KeyValuePair<string, string>>? headers,
+            bool fetchAlways,
+            DateTimeOffset? absoluteExpiration)
+        {
+            ArgumentExceptionHelper.ThrowIfNull(blobCache);
+            ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
+
+            return GetHttpService(blobCache).DownloadUrl(blobCache, new Uri(url), method, headers, fetchAlways, absoluteExpiration);
+        }
+
+        /// <summary>Downloads a string URL under an explicit key, parsing it once into a <see cref="Uri"/>.</summary>
+        /// <param name="key">The cache key to store the response under.</param>
+        /// <param name="url">The URL to download.</param>
+        /// <param name="method">The HTTP method to use for the request.</param>
+        /// <param name="headers">An optional collection containing HTTP request headers.</param>
+        /// <param name="fetchAlways">Whether to bypass the cache and always fetch.</param>
+        /// <param name="absoluteExpiration">An optional expiration date for the cached data.</param>
+        /// <returns>An observable that emits the downloaded bytes.</returns>
+        internal IObservable<byte[]> DownloadUrlFromString(
+            string key,
+            string url,
+            HttpMethod? method,
+            IEnumerable<KeyValuePair<string, string>>? headers,
+            bool fetchAlways,
+            DateTimeOffset? absoluteExpiration)
+        {
+            ArgumentExceptionHelper.ThrowIfNull(blobCache);
+            ArgumentValidation.ThrowIfNullOrWhiteSpace(key);
+            ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
+
+            return GetHttpService(blobCache).DownloadUrl(blobCache, key, new Uri(url), method, headers, fetchAlways, absoluteExpiration);
+        }
     }
 
     /// <summary>Extension members for <c>Stream</c>.</summary>

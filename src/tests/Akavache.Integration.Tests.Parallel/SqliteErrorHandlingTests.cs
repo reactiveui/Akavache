@@ -13,6 +13,12 @@ namespace Akavache.Integration.Tests;
 [Category("Sqlite")]
 public class SqliteErrorHandlingTests
 {
+    /// <summary>A placeholder credential used only by this test class.</summary>
+    private const string FirstPassword = "password1";
+
+    /// <summary>A second placeholder credential used only by this test class.</summary>
+    private const string SecondPassword = "password2";
+
     /// <summary>Wrong password should cause failure on read attempt.</summary>
     /// <returns>A task representing the async test.</returns>
     [Test]
@@ -22,7 +28,7 @@ public class SqliteErrorHandlingTests
         SystemJsonSerializer serializer = new();
         var path = Path.Combine(tempDir, "enc.db");
 
-        using (EncryptedSqliteBlobCache cache = new(path, "password1", serializer, ImmediateSequencer.Instance))
+        using (EncryptedSqliteBlobCache cache = new(path, FirstPassword, serializer, ImmediateSequencer.Instance))
         {
             byte[] payload = [1, 2, 3];
             cache.Insert("key", payload).WaitForCompletion();
@@ -35,7 +41,7 @@ public class SqliteErrorHandlingTests
         Exception? ex = null;
         try
         {
-            using EncryptedSqliteBlobCache cache2 = new(path, "password2", serializer, ImmediateSequencer.Instance);
+            using EncryptedSqliteBlobCache cache2 = new(path, SecondPassword, serializer, ImmediateSequencer.Instance);
             var error = cache2.Get("key").WaitForError();
             if (error is not null)
             {

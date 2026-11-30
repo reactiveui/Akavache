@@ -411,9 +411,7 @@ public class AkavacheBuilderTests
         AkavacheBuilder builder = new();
 
         await Assert.That(builder.FileLocationOption).IsEqualTo(FileLocationOption.Default);
-#pragma warning disable CS0618 // Type or member is obsolete
         await Assert.That(builder.ExecutingAssemblyName).IsNull();
-#pragma warning restore CS0618 // Type or member is obsolete
         await Assert.That(builder.ApplicationRootPath).IsNotNull();
     }
 
@@ -429,10 +427,8 @@ public class AkavacheBuilderTests
         AkavacheBuilder builder = new();
         _ = builder.WithExecutingAssembly(typeof(AkavacheBuilderTests).Assembly);
 
-#pragma warning disable CS0618 // Type or member is obsolete
         await Assert.That(builder.ExecutingAssemblyName).IsNotNull();
         await Assert.That(builder.ExecutingAssemblyName).IsNotEmpty();
-#pragma warning restore CS0618 // Type or member is obsolete
     }
 
     /// <summary>
@@ -462,9 +458,7 @@ public class AkavacheBuilderTests
     {
         AkavacheBuilder builder = new();
 
-#pragma warning disable CS0618 // Type or member is obsolete
         await Assert.That(builder.Version).IsNull();
-#pragma warning restore CS0618 // Type or member is obsolete
     }
 
     /// <summary>
@@ -478,9 +472,7 @@ public class AkavacheBuilderTests
     {
         AkavacheBuilder builder = new();
 
-#pragma warning disable CS0618 // Type or member is obsolete
         await Assert.That(builder.ExecutingAssembly).IsNotNull();
-#pragma warning restore CS0618 // Type or member is obsolete
     }
 
     /// <summary>Tests <see cref="AkavacheBuilder.WithExecutingAssembly"/> overrides the sentinel and populates both the name and version from the caller-supplied assembly.</summary>
@@ -494,10 +486,8 @@ public class AkavacheBuilderTests
         var result = builder.WithExecutingAssembly(expected);
 
         await Assert.That(result).IsSameReferenceAs(builder);
-#pragma warning disable CS0618 // Type or member is obsolete
         await Assert.That(builder.ExecutingAssembly).IsSameReferenceAs(expected);
         await Assert.That(builder.ExecutingAssemblyName).IsEqualTo(expected.GetName().Name);
-#pragma warning restore CS0618 // Type or member is obsolete
     }
 
     /// <summary>Tests <see cref="AkavacheBuilder.WithExecutingAssembly"/> throws on null.</summary>

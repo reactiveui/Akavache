@@ -2,6 +2,9 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+#if NET47_OR_GREATER
+using System.Net.Http;
+#endif
 using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
@@ -11,10 +14,6 @@ namespace Akavache;
 #endif
 
 /// <summary>Extension methods for working with images and bitmaps in the cache.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Usage",
-    "CA2234:Pass System.Uri objects instead of strings",
-    Justification = "The string overloads are long-standing public API. Each is paired with a Uri overload it forwards to, so the Uri form is always available.")]
 public static class ImageExtensions
 {
     /// <summary>Offset of the WebP format marker, past the RIFF header and the four-byte chunk size.</summary>
@@ -65,7 +64,7 @@ public static class ImageExtensions
         /// <returns>An observable that emits the image bytes.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> LoadImageBytesFromUrl(string url) =>
-            blobCache.LoadImageBytesFromUrl(url, false, (DateTimeOffset?)null);
+            LoadImageBytesFromStringUrl(blobCache, url, false, (DateTimeOffset?)null);
 
         /// <summary>
         /// Downloads an image from a remote URL and returns the image bytes.
@@ -77,7 +76,7 @@ public static class ImageExtensions
         /// <returns>An observable that emits the image bytes.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> LoadImageBytesFromUrl(string url, bool fetchAlways) =>
-            blobCache.LoadImageBytesFromUrl(url, fetchAlways, (DateTimeOffset?)null);
+            LoadImageBytesFromStringUrl(blobCache, url, fetchAlways, (DateTimeOffset?)null);
 
         /// <summary>
         /// Downloads an image from a remote URL and returns the image bytes.
@@ -88,15 +87,9 @@ public static class ImageExtensions
         /// <param name="fetchAlways">A value indicating whether to always fetch the image from the URL, bypassing the cache.</param>
         /// <param name="absoluteExpiration">An optional expiration date for the cached image data.</param>
         /// <returns>An observable that emits the image bytes.</returns>
-        public IObservable<byte[]> LoadImageBytesFromUrl(string url, bool fetchAlways, DateTimeOffset? absoluteExpiration)
-        {
-            ArgumentExceptionHelper.ThrowIfNull(blobCache);
-
-            ArgumentExceptionHelper.ThrowIfNull(url);
-
-            return blobCache.DownloadUrl(url, fetchAlways: fetchAlways, absoluteExpiration: absoluteExpiration)
-                .SelectMany(ImageBufferExtensions.ThrowOnBadImageBuffer);
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<byte[]> LoadImageBytesFromUrl(string url, bool fetchAlways, DateTimeOffset? absoluteExpiration) =>
+            LoadImageBytesFromStringUrl(blobCache, url, fetchAlways, absoluteExpiration);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImageBytes, this method fetches an
@@ -150,7 +143,7 @@ public static class ImageExtensions
         /// <returns>A Future result representing the image bytes.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> LoadImageBytesFromUrl(string key, string url) =>
-            blobCache.LoadImageBytesFromUrl(key, url, false, (DateTimeOffset?)null);
+            LoadImageBytesFromKeyedStringUrl(blobCache, key, url, false, (DateTimeOffset?)null);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImageBytes, this method fetches an
@@ -163,7 +156,7 @@ public static class ImageExtensions
         /// <returns>A Future result representing the image bytes.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> LoadImageBytesFromUrl(string key, string url, bool fetchAlways) =>
-            blobCache.LoadImageBytesFromUrl(key, url, fetchAlways, (DateTimeOffset?)null);
+            LoadImageBytesFromKeyedStringUrl(blobCache, key, url, fetchAlways, (DateTimeOffset?)null);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImageBytes, this method fetches an
@@ -175,15 +168,9 @@ public static class ImageExtensions
         /// <param name="fetchAlways">If we should always fetch the image from the URL even if we have one in the blob.</param>
         /// <param name="absoluteExpiration">An optional expiration date.</param>
         /// <returns>A Future result representing the image bytes.</returns>
-        public IObservable<byte[]> LoadImageBytesFromUrl(string key, string url, bool fetchAlways, DateTimeOffset? absoluteExpiration)
-        {
-            ArgumentExceptionHelper.ThrowIfNull(blobCache);
-
-            ArgumentExceptionHelper.ThrowIfNull(url);
-
-            return blobCache.DownloadUrl(key, url, fetchAlways: fetchAlways, absoluteExpiration: absoluteExpiration)
-                .SelectMany(ImageBufferExtensions.ThrowOnBadImageBuffer);
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<byte[]> LoadImageBytesFromUrl(string key, string url, bool fetchAlways, DateTimeOffset? absoluteExpiration) =>
+            LoadImageBytesFromKeyedStringUrl(blobCache, key, url, fetchAlways, absoluteExpiration);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImageBytes, this method fetches an
@@ -259,5 +246,38 @@ public static class ImageExtensions
             imageBytes.Length >= WebPPrefixLength
             && imageBytes.AsSpan(0, RiffHeader.Length).SequenceEqual(RiffHeader)
             && imageBytes.AsSpan(WebPMarkerOffset, WebPHeader.Length).SequenceEqual(WebPHeader);
+    }
+
+    /// <summary>Downloads an image from a string URL, using the URL as the cache key.</summary>
+    /// <param name="blobCache">The blob cache to download into.</param>
+    /// <param name="url">The URL to download the image from.</param>
+    /// <param name="fetchAlways">Whether to bypass the cache and always fetch.</param>
+    /// <param name="absoluteExpiration">An optional expiration date for the cached image data.</param>
+    /// <returns>An observable that emits the image bytes.</returns>
+    private static IObservable<byte[]> LoadImageBytesFromStringUrl(IBlobCache blobCache, string url, bool fetchAlways, DateTimeOffset? absoluteExpiration)
+    {
+        ArgumentExceptionHelper.ThrowIfNull(blobCache);
+
+        ArgumentExceptionHelper.ThrowIfNull(url);
+
+        return blobCache.DownloadUrlFromString(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, absoluteExpiration)
+            .SelectMany(ImageBufferExtensions.ThrowOnBadImageBuffer);
+    }
+
+    /// <summary>Downloads an image from a string URL under an explicit cache key.</summary>
+    /// <param name="blobCache">The blob cache to download into.</param>
+    /// <param name="key">The key to store with.</param>
+    /// <param name="url">The URL to download the image from.</param>
+    /// <param name="fetchAlways">Whether to bypass the cache and always fetch.</param>
+    /// <param name="absoluteExpiration">An optional expiration date for the cached image data.</param>
+    /// <returns>An observable that emits the image bytes.</returns>
+    private static IObservable<byte[]> LoadImageBytesFromKeyedStringUrl(IBlobCache blobCache, string key, string url, bool fetchAlways, DateTimeOffset? absoluteExpiration)
+    {
+        ArgumentExceptionHelper.ThrowIfNull(blobCache);
+
+        ArgumentExceptionHelper.ThrowIfNull(url);
+
+        return blobCache.DownloadUrlFromString(key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, absoluteExpiration)
+            .SelectMany(ImageBufferExtensions.ThrowOnBadImageBuffer);
     }
 }

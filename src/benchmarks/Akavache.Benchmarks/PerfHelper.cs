@@ -6,21 +6,15 @@ using BenchmarkDotNet.Loggers;
 namespace Akavache.Benchmarks;
 
 /// <summary> Helper utilities for the V11 benchmark fixtures — generates random keys and payloads to populate a cache before measuring read/write throughput. </summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Security",
-    "CA5394:Do not use insecure randomness",
-    Justification = "Benchmark fixture data drawn inside the measured region. A cryptographic "
-        + "generator costs enough that the benchmark would partly be measuring it, and this data "
-        + "is fixture material rather than a secret.")]
 internal static class PerfHelper
 {
     /// <summary>
     /// Supplies the keys and payloads the fixtures insert before measuring. Deliberately
-    /// <see cref="Random"/> rather than a cryptographic generator: these draws happen inside the
+    /// <see cref="FixtureRandom"/> rather than a cryptographic generator: these draws happen inside the
     /// measured region, and a cryptographic generator is costly enough that the benchmarks would
     /// partly be measuring it. The data is fixture material, not a secret.
     /// </summary>
-    internal static readonly Random Rng = new(DataSeed);
+    internal static readonly FixtureRandom Rng = new(DataSeed);
 
     /// <summary>Fixed seed so a benchmark run generates the same keys and payloads every time.</summary>
     private const int DataSeed = 20_260_805;

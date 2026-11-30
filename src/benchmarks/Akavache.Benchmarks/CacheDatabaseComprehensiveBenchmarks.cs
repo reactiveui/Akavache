@@ -24,12 +24,6 @@ namespace Akavache.Benchmarks;
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
 [RequiresUnreferencedCode("Measuring the object API requires types to be preserved for serialization.")]
 [RequiresDynamicCode("Measuring the object API requires types to be preserved for serialization.")]
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Security",
-    "CA5394:Do not use insecure randomness",
-    Justification = "Benchmark fixture data drawn inside the measured region. A cryptographic "
-        + "generator costs enough that the benchmark would partly be measuring it, and this data "
-        + "is fixture material rather than a secret.")]
 public class CacheDatabaseComprehensiveBenchmarks
 {
     /// <summary>Message reported when a value read back out of the cache does not match the value that was written.</summary>

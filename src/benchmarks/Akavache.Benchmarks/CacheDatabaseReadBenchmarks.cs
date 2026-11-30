@@ -18,12 +18,6 @@ namespace Akavache.Benchmarks;
 [MemoryDiagnoser]
 [MarkdownExporterAttribute.GitHub]
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Security",
-    "CA5394:Do not use insecure randomness",
-    Justification = "Benchmark fixture data drawn inside the measured region. A cryptographic "
-        + "generator costs enough that the benchmark would partly be measuring it, and this data "
-        + "is fixture material rather than a secret.")]
 public class CacheDatabaseReadBenchmarks
 {
     /// <summary>Floor on the number of entries seeded into the read database, so even the smallest benchmark size still reads from a realistically populated cache.</summary>
