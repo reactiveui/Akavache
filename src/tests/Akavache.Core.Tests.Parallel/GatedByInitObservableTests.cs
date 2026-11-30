@@ -15,7 +15,7 @@ namespace Akavache.Tests;
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class GatedByInitObservableTests
+public partial class GatedByInitObservableTests
 {
     /// <summary>Value the inner factory emits when it is allowed to run.</summary>
     private const int FactoryValue = 42;
@@ -251,45 +251,29 @@ public class GatedByInitObservableTests
         await Assert.That(caught!.Message).IsEqualTo("parked-factory-boom");
     }
 
-    /// <summary>
-    /// When the signal has already failed, subscribing to GatedByInitObservable directly
-    /// hits the IsCompleted path (line 38-44) which routes through SubscribeAfterPark
-    /// with null capturedError — since IsCompleted is true but IsReady is false, this
-    /// exercises the race-window guard.
-    /// </summary>
+    /// <summary>Subscribing after failure forwards the captured exception without running the factory.</summary>
     /// <returns>A task.</returns>
     [Test]
-    internal async Task Subscribe_WhenSignalAlreadyFailed_RoutesToSubscribeToInner()
+    internal async Task Subscribe_WhenSignalAlreadyFailed_ForwardsError()
     {
         var signal = new InitSignal();
-        signal.Fail(new InvalidOperationException("already-failed"));
-
-        // Construct GatedByInitObservable directly — IsReady is false, IsCompleted is true.
-        // The Subscribe method hits the IsCompleted branch and calls SubscribeAfterPark
-        // with capturedError: null, which then calls SubscribeToInner.
-        int? received = null;
-        var completed = false;
+        var error = new InvalidOperationException("already-failed");
+        signal.Fail(error);
 
         var gated = new GatedByInitObservable<int>(signal, static () => Signal.Return(RaceWindowValue));
-        _ = gated.Subscribe(Witness.Create<int>(
-            v => received = v,
-            static _ => { },
-            () => completed = true));
-
-        await Assert.That(received).IsEqualTo(RaceWindowValue);
-        await Assert.That(completed).IsTrue();
+        var observer = RecordingObserver<int>.Attach(gated);
+        await Assert.That(await observer.Completion).IsSameReferenceAs(error);
+        await Assert.That(observer.Items).IsEmpty();
     }
 
-    /// <summary>
-    /// When the signal has already failed and the factory throws during the IsCompleted
-    /// race-window path, the subscriber receives OnError from SubscribeToInner.
-    /// </summary>
+    /// <summary>A failed signal is reported even when the factory would throw if invoked.</summary>
     /// <returns>A task.</returns>
     [Test]
-    internal async Task Subscribe_WhenSignalAlreadyFailed_FactoryThrows_OnError()
+    internal async Task Subscribe_WhenSignalAlreadyFailed_DoesNotInvokeThrowingFactory()
     {
         var signal = new InitSignal();
-        signal.Fail(new InvalidOperationException("already-failed"));
+        var failure = new InvalidOperationException("already-failed");
+        signal.Fail(failure);
 
         Exception? caught = null;
 
@@ -299,8 +283,7 @@ public class GatedByInitObservableTests
             ex => caught = ex,
             static () => { }));
 
-        await Assert.That(caught).IsNotNull();
-        await Assert.That(caught!.Message).IsEqualTo("race-factory-boom");
+        await Assert.That(caught).IsSameReferenceAs(failure);
     }
 
     /// <summary>

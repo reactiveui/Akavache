@@ -28,13 +28,10 @@ internal sealed class GatedByInitObservable<T>(InitSignal signal, Func<IObservab
             return SubscribeToInner(factory, observer);
         }
 
-        if (signal.IsCompleted)
+        if (signal.Failure is { } errorBeforePark)
         {
-            // Failed state — InitSignal.Gate<T> usually catches this and returns
-            // Signal.Throw, but there is a narrow race window between the check
-            // in Gate and the call here where the signal could have transitioned.
-            // Close the race here.
-            return SubscribeAfterPark(factory, observer, capturedError: null);
+            // The signal may fail after Gate creates this wrapper but before Subscribe.
+            return DeliverError(observer, errorBeforePark);
         }
 
         MutableDisposable inner = new();

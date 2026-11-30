@@ -65,6 +65,9 @@ internal sealed class InitSignal
     /// <summary>Gets a value indicating whether the signal has reached a terminal state (success or error).</summary>
     internal bool IsCompleted => _state != StatePending;
 
+    /// <summary>Gets the recorded failure, or null if initialization did not fail.</summary>
+    internal Exception? Failure => _state == StateFailed ? _error : null;
+
     /// <summary>
     /// Signals successful completion. Any pending gated subscriptions are released to
     /// their factory observables. Idempotent — a second call (or a call after

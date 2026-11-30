@@ -11,7 +11,7 @@ namespace Akavache.Tests;
 /// <summary>Tests for <see cref="FirstMatchFromCandidatesObservable{TKey, TRaw, TResult}"/>.</summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class FirstMatchFromCandidatesObservableTests
+public partial class FirstMatchFromCandidatesObservableTests
 {
     /// <summary>Fallback emitted when every candidate is probed and none satisfies the predicate.</summary>
     private const int NoMatchFallbackValue = -99;
@@ -281,11 +281,10 @@ public class FirstMatchFromCandidatesObservableTests
         await Assert.That(received).IsEqualTo(FallbackText);
     }
 
-    // ── SyncProbe fast-path tests ───────────────────────────────────────
-    /// <summary>Sync sources (Observable.Return) take the fast-path and return Disposable.Empty.</summary>
+    /// <summary>Synchronous sources publish their match inline.</summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task SyncSource_TakesFastPath()
+    public async Task SyncSource_PublishesInline()
     {
         List<string> keys = ["hit"];
 
@@ -307,10 +306,6 @@ public class FirstMatchFromCandidatesObservableTests
         await Assert.That(completed).IsTrue();
     }
 
-    // ── Async continuation tests ────────────────────────────────────────
-    // A projection that does not complete on the calling thread pushes the
-    // subscription off the SyncProbe fast-path and onto the async walker,
-    // which re-projects the pending candidate and resumes from there.
     /// <summary>A candidate that produces its value later still reaches the downstream observer.</summary>
     /// <returns>A task.</returns>
     [Test]
@@ -728,10 +723,10 @@ public class FirstMatchFromCandidatesObservableTests
         }
     }
 
-    /// <summary>TrySyncLoop is exercised directly — verifies the internal sync fast-path.</summary>
+    /// <summary>An inline match on the second candidate follows the original candidate order.</summary>
     /// <returns>A task.</returns>
     [Test]
-    internal async Task TrySyncLoop_MatchOnSecondCandidate()
+    internal async Task Subscribe_MatchOnSecondCandidate()
     {
         List<int> keys = [1, 2, 3];
 
@@ -744,7 +739,7 @@ public class FirstMatchFromCandidatesObservableTests
 
         int? result = null;
         var completed = false;
-        _ = sut.TrySyncLoop(Witness.Create<int>(
+        _ = sut.Subscribe(Witness.Create<int>(
             v => result = v,
             static _ => { },
             () => completed = true));
@@ -753,10 +748,10 @@ public class FirstMatchFromCandidatesObservableTests
         await Assert.That(completed).IsTrue();
     }
 
-    /// <summary>TrySyncLoop with all errors returns fallback.</summary>
+    /// <summary>Returns the fallback when all inline candidates fail.</summary>
     /// <returns>A task.</returns>
     [Test]
-    internal async Task TrySyncLoop_AllErrors_ReturnsFallback()
+    internal async Task Subscribe_AllErrors_ReturnsFallback()
     {
         List<int> keys = [1, 2];
 
@@ -768,7 +763,7 @@ public class FirstMatchFromCandidatesObservableTests
             AllErrorsFallbackValue);
 
         int? result = null;
-        _ = sut.TrySyncLoop(Witness.Create<int>(
+        _ = sut.Subscribe(Witness.Create<int>(
             v => result = v,
             static _ => { },
             static () => { }));
