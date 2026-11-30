@@ -509,7 +509,8 @@ public class EncryptedSettingsCacheTests
         await TestHelper.EventuallyAsync(static () => AppBuilder.HasBeenBuilt).ConfigureAwait(false);
 
         await Assert.That(akavacheInstance).IsNotNull();
-        await Assert.That(akavacheInstance!.ExecutingAssembly).IsNotNull();
+        var instanceType = typeof(IAkavacheInstance);
+        await Assert.That(instanceType.GetProperty("ExecutingAssembly")!.GetValue(akavacheInstance)).IsNotNull();
         await Assert.That(akavacheInstance!.ApplicationRootPath).IsNotNull();
         await Assert.That(akavacheInstance.SettingsCachePath).IsNotNull();
 
@@ -517,8 +518,9 @@ public class EncryptedSettingsCacheTests
         // constructor — they default to null unless the caller opts into the
         // AOT-safe WithExecutingAssembly path. This test exercises the default
         // path and therefore expects null.
-        await Assert.That(akavacheInstance.ExecutingAssemblyName).IsNull();
-        await Assert.That(akavacheInstance.Version).IsNull();
+        await Assert.That(instanceType.GetProperty("ExecutingAssemblyName")!.GetValue(akavacheInstance)).IsNull();
+        var versionProperty = instanceType.GetProperties().Single(static property => property.Name == "Version");
+        await Assert.That(versionProperty.GetValue(akavacheInstance)).IsNull();
     }
 
     /// <summary>Creates a unique, human-readable test name prefix plus a GUID segment.</summary>

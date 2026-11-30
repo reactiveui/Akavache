@@ -15,7 +15,7 @@ namespace Akavache.Settings.Tests;
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
-public class SettingsValueSubjectTests
+public partial class SettingsValueSubjectTests
 {
     /// <summary>The value the subject under test is seeded with.</summary>
     private const int SeedValue = 10;

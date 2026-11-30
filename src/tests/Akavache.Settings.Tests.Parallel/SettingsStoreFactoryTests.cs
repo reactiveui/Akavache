@@ -23,7 +23,7 @@ public class SettingsStoreFactoryTests
     {
         const string storeKey = "custom";
         const int expected = 42;
-        var instance = CacheDatabase.CreateBuilder();
+        var instance = CacheDatabase.CreateBuilder(nameof(SettingsStoreFactoryTests));
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         using var store = SettingsStoreFactory.Create<FactorySettings>(instance, storeKey, cache);
 
@@ -40,7 +40,7 @@ public class SettingsStoreFactoryTests
     public async Task Create_RestoresOuterCache()
     {
         const int outerValue = 2;
-        var instance = CacheDatabase.CreateBuilder();
+        var instance = CacheDatabase.CreateBuilder(nameof(SettingsStoreFactoryTests));
         using InMemoryBlobCache outerCache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         using InMemoryBlobCache innerCache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         using var scope = SettingsBase.PushAmbientCache(outerCache);
@@ -61,7 +61,7 @@ public class SettingsStoreFactoryTests
     {
         const string storeKey = "failed";
         const int outerValue = 7;
-        var instance = CacheDatabase.CreateBuilder();
+        var instance = CacheDatabase.CreateBuilder(nameof(SettingsStoreFactoryTests));
         using InMemoryBlobCache outerCache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         using InMemoryBlobCache innerCache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         using var scope = SettingsBase.PushAmbientCache(outerCache);
