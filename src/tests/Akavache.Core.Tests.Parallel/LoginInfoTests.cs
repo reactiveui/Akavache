@@ -19,14 +19,20 @@ public class LoginInfoTests
     /// <summary>The password paired with <see cref="SampleUserName"/>.</summary>
     private const string SamplePassword = "secret";
 
+    /// <summary>A password that differs from <see cref="SamplePassword"/>.</summary>
+    private const string OtherPassword = "different";
+
+    /// <summary>The password used by the constructor tests.</summary>
+    private const string FirstPassword = "pass1";
+
     /// <summary>Tests the constructor with username and password sets the properties.</summary>
     /// <returns>A task.</returns>
     [Test]
     public async Task ConstructorShouldSetProperties()
     {
-        LoginInfo login = new("user1", "pass1");
+        LoginInfo login = new("user1", FirstPassword);
         await Assert.That(login.UserName).IsEqualTo("user1");
-        await Assert.That(login.Password).IsEqualTo("pass1");
+        await Assert.That(login.Password).IsEqualTo(FirstPassword);
     }
 
     /// <summary>Tests the internal constructor that takes a tuple.</summary>
@@ -92,7 +98,7 @@ public class LoginInfoTests
     public async Task EqualsShouldReturnFalseWhenPasswordDiffers()
     {
         LoginInfo a = new(SampleUserName, SamplePassword);
-        LoginInfo b = new(SampleUserName, "different");
+        LoginInfo b = new(SampleUserName, OtherPassword);
         await Assert.That(a.Equals(b)).IsFalse();
     }
 

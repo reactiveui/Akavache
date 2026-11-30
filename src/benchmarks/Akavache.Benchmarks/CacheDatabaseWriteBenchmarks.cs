@@ -18,12 +18,6 @@ namespace Akavache.Benchmarks;
 [MemoryDiagnoser]
 [MarkdownExporterAttribute.GitHub]
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Security",
-    "CA5394:Do not use insecure randomness",
-    Justification = "Benchmark fixture data drawn inside the measured region. A cryptographic "
-        + "generator costs enough that the benchmark would partly be measuring it, and this data "
-        + "is fixture material rather than a secret.")]
 public class CacheDatabaseWriteBenchmarks
 {
     /// <summary>Exclusive upper bound on the randomly generated <see cref="TestDataV11.Value"/> of a written object.</summary>

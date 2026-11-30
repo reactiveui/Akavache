@@ -22,11 +22,11 @@ public interface IAkavacheInstance
     /// <c>typeof(MyApp).Assembly</c>) instead of reading this property — that is
     /// both trim/AOT-safe and exact.
     /// </remarks>
-    [Obsolete("Hold your own Assembly reference directly, or call WithExecutingAssembly on the builder if you need Akavache to track it for you.", error: false)]
     [SuppressMessage(
         "Design",
         "SST2310:Deprecated member should be removed once its last caller is gone",
         Justification = "Retained deliberately for one release so consumers can migrate via the documented path.")]
+    [Obsolete("Hold your own Assembly reference directly, or call WithExecutingAssembly on the builder if you need Akavache to track it for you.", error: false)]
     Assembly ExecutingAssembly { get; }
 
     /// <summary>Gets the application name used for cache directory paths.</summary>
@@ -43,11 +43,11 @@ public interface IAkavacheInstance
     /// <see langword="null"/> unless the caller has set an explicit assembly via
     /// <c>WithExecutingAssembly</c> on the builder.
     /// </remarks>
-    [Obsolete("Hold your own Assembly reference and read Name off it, or call WithExecutingAssembly on the builder.", error: false)]
     [SuppressMessage(
         "Design",
         "SST2310:Deprecated member should be removed once its last caller is gone",
         Justification = "Retained deliberately for one release so consumers can migrate via the documented path.")]
+    [Obsolete("Hold your own Assembly reference and read Name off it, or call WithExecutingAssembly on the builder.", error: false)]
     string? ExecutingAssemblyName { get; }
 
     /// <summary>Gets the parsed <see cref="AssemblyFileVersionAttribute"/> of the executing assembly.</summary>
@@ -55,11 +55,11 @@ public interface IAkavacheInstance
     /// <see langword="null"/> unless the caller has set an explicit assembly via
     /// <c>WithExecutingAssembly</c> on the builder.
     /// </remarks>
-    [Obsolete("Pass the value in via WithExecutingAssembly on the builder, or use your own versioning strategy.", error: false)]
     [SuppressMessage(
         "Design",
         "SST2310:Deprecated member should be removed once its last caller is gone",
         Justification = "Retained deliberately for one release so consumers can migrate via the documented path.")]
+    [Obsolete("Pass the value in via WithExecutingAssembly on the builder, or use your own versioning strategy.", error: false)]
     Version? Version { get; }
 
     /// <summary>Gets the InMemory cache instance for temporary data storage.</summary>

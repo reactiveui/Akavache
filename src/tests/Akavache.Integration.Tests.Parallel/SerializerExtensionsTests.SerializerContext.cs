@@ -11,6 +11,9 @@ namespace Akavache.Integration.Tests;
 /// <summary>Tests covering serialization through a cache's serializer context and the safe key enumerations.</summary>
 public partial class SerializerExtensionsTests
 {
+    /// <summary>The user object type, held in a field so the tests exercise the non-generic overload.</summary>
+    private static readonly Type UserObjectType = typeof(UserObject);
+
     /// <summary>Tests SerializeWithContext throws on null cache.</summary>
     /// <returns>A task.</returns>
     [Test]
@@ -626,17 +629,13 @@ public partial class SerializerExtensionsTests
     /// <summary>Tests GetAllKeysSafe(Type) recovers from a failing underlying source by emitting empty.</summary>
     /// <returns>A task.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2263:Prefer generic overload when type is known",
-        Justification = "Test deliberately exercises the non-generic Type overload.")]
     public async Task GetAllKeysSafeWithTypeShouldRecoverFromExceptions()
     {
         var cache = CreateCache();
         cache.Dispose();
 
         IList<string>? keys = null;
-        _ = cache.GetAllKeysSafe(typeof(UserObject)).ToList().Subscribe(v => keys = v);
+        _ = cache.GetAllKeysSafe(UserObjectType).ToList().Subscribe(v => keys = v);
         await Assert.That(keys).IsEmpty();
     }
 
@@ -746,10 +745,6 @@ public partial class SerializerExtensionsTests
     /// <summary>Tests that GetAllKeysSafe with a Type parameter returns keys for valid cache.</summary>
     /// <returns>A task.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Usage",
-        "CA2263:Prefer generic overload when type is known",
-        Justification = "Test deliberately exercises the non-generic Type overload.")]
     public async Task GetAllKeysSafeWithTypeShouldReturnKeysForValidCache()
     {
         var cache = CreateCache();
@@ -759,7 +754,7 @@ public partial class SerializerExtensionsTests
                 .Subscribe();
 
             IList<string>? keys = null;
-            _ = cache.GetAllKeysSafe(typeof(UserObject)).ToList().Subscribe(v => keys = v);
+            _ = cache.GetAllKeysSafe(UserObjectType).ToList().Subscribe(v => keys = v);
             await Assert.That(keys!.Count).IsGreaterThanOrEqualTo(1);
         }
         finally

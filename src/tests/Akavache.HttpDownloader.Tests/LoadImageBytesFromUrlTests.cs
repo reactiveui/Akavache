@@ -28,6 +28,9 @@ public class LoadImageBytesFromUrlTests
     /// <summary>An absolute URL whose <see cref="Uri"/> form round-trips to the same text, so the cache key it produces is predictable.</summary>
     private const string SampleUrl = "http://localhost/image";
 
+    /// <summary>How far in the past the expiration-taking overloads are pointed, so the stored entry lapses at once.</summary>
+    private const int LapsedMinutes = 1;
+
     /// <summary>The cache key supplied to the overloads that take one.</summary>
     private const string ExplicitKey = "explicit-image-key";
 
@@ -45,6 +48,44 @@ public class LoadImageBytesFromUrlTests
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Get,
             expectedHeaders: null);
+
+    /// <summary>An image load given a fetch flag and an expiration stores the image with that expiration.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task LoadImageBytesFromUrlStringWithExpirationShouldApplyTheExpiration() =>
+        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+            static (cache, _) => cache.LoadImageBytesFromUrl(SampleUrl, false, TimeProvider.System.GetUtcNow().AddMinutes(-LapsedMinutes)),
+            expectedKey: SampleUrl,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Get,
+            expectedHeaders: null);
+
+    /// <summary>A keyed image load given a fetch flag and an expiration stores the image under the key with that expiration.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task LoadImageBytesFromUrlKeyStringWithExpirationShouldApplyTheExpiration() =>
+        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+            static (cache, _) => cache.LoadImageBytesFromUrl(ExplicitKey, SampleUrl, false, TimeProvider.System.GetUtcNow().AddMinutes(-LapsedMinutes)),
+            expectedKey: ExplicitKey,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Get,
+            expectedHeaders: null);
+
+    /// <summary>The string image loads reject a missing URL before any request is made.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task LoadImageBytesFromUrlStringShouldRejectMissingUrl()
+    {
+        using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(() => cache.LoadImageBytesFromUrl((string)null!, false, (DateTimeOffset?)null)).Throws<ArgumentNullException>();
+            await Assert.That(() => cache.LoadImageBytesFromUrl(ExplicitKey, (string)null!, false, (DateTimeOffset?)null)).Throws<ArgumentNullException>();
+        }
+    }
 
     /// <summary>A URI image load told to always fetch bypasses the cached image on every call and stores the fresh one without an expiration.</summary>
     /// <returns>A task.</returns>

@@ -28,6 +28,12 @@ public class GetAllKeysSafeExtensionsTests
     /// <summary>How many keys a cache populated by two inserts is expected to report.</summary>
     private const int PopulatedCacheKeyCount = 2;
 
+    /// <summary>The string type, held in a field so the tests exercise the non-generic overload.</summary>
+    private static readonly Type StringType = typeof(string);
+
+    /// <summary>The int type, held in a field so the tests exercise the non-generic overload.</summary>
+    private static readonly Type IntType = typeof(int);
+
     /// <summary>Tests that GetAllKeysSafe returns an empty list for an empty cache.</summary>
     /// <returns>A task.</returns>
     [Test]
@@ -59,26 +65,24 @@ public class GetAllKeysSafeExtensionsTests
     /// <summary>Tests that GetAllKeysSafe with type returns an empty list for an empty cache.</summary>
     /// <returns>A task.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2263:Prefer generic overload when type is known", Justification = "Test deliberately exercises the non-generic Type overload.")]
     public async Task GetAllKeysSafe_WithType_ShouldReturnEmptyForEmptyCache()
     {
         using var cache = CreateCache();
-        var keys = cache.GetAllKeysSafe(typeof(string)).ToList().SubscribeGetValue();
+        var keys = cache.GetAllKeysSafe(StringType).ToList().SubscribeGetValue();
         await Assert.That(keys).IsEmpty();
     }
 
     /// <summary>Tests that GetAllKeysSafe with type returns keys filtered by the specified type.</summary>
     /// <returns>A task.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2263:Prefer generic overload when type is known", Justification = "Test deliberately exercises the non-generic Type overload.")]
     public async Task GetAllKeysSafe_WithType_ShouldReturnKeysForSpecificType()
     {
         using var cache = CreateCache();
         cache.InsertObject(StringEntryKey, "value").WaitForCompletion();
         cache.InsertObject(IntEntryKey, IntEntryValue).WaitForCompletion();
 
-        var stringKeys = cache.GetAllKeysSafe(typeof(string)).ToList().SubscribeGetValue();
-        var intKeys = cache.GetAllKeysSafe(typeof(int)).ToList().SubscribeGetValue();
+        var stringKeys = cache.GetAllKeysSafe(StringType).ToList().SubscribeGetValue();
+        var intKeys = cache.GetAllKeysSafe(IntType).ToList().SubscribeGetValue();
 
         using (Assert.Multiple())
         {
@@ -126,11 +130,10 @@ public class GetAllKeysSafeExtensionsTests
     /// <summary>Tests that GetAllKeysSafe with type throws ArgumentNullException for null cache.</summary>
     /// <returns>A task.</returns>
     [Test]
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2263:Prefer generic overload when type is known", Justification = "Test deliberately exercises the non-generic Type overload.")]
     public async Task GetAllKeysSafe_WithType_ShouldThrowForNullCache()
     {
         IBlobCache? nullCache = null;
-        await Assert.That(() => nullCache!.GetAllKeysSafe(typeof(string))).Throws<ArgumentNullException>();
+        await Assert.That(() => nullCache!.GetAllKeysSafe(StringType)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Tests that GetAllKeysSafe with type throws ArgumentNullException for null type.</summary>

@@ -19,6 +19,9 @@ namespace Akavache.Settings.Tests;
 [Category("Akavache")]
 public class SettingsBuilderExtensionsNullSettingsTests
 {
+    /// <summary>A placeholder credential used only by this test class.</summary>
+    private const string PlaceholderPassword = "password";
+
     /// <summary>Passing <see langword="null"/> for the <c>settings</c> action skips the <c>settings?.Invoke</c> call without throwing.</summary>
     /// <returns>A task.</returns>
     [Test]
@@ -48,7 +51,7 @@ public class SettingsBuilderExtensionsNullSettingsTests
         using var tempDir = Utility.WithEmptyDirectory(out var path);
         FakeAkavacheBuilder builder = new() { Serializer = new SystemJsonSerializer(), SettingsCachePath = path, };
 
-        var result = builder.WithSecureSettingsStore<ViewSettings>("password", null!);
+        var result = builder.WithSecureSettingsStore<ViewSettings>(PlaceholderPassword, null!);
 
         await Assert.That(result).IsNotNull();
 

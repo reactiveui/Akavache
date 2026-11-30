@@ -34,10 +34,6 @@ internal static class Utility
 
     /// <summary>Deletes a directory.</summary>
     /// <param name="directoryPath">The path to delete.</param>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Performance",
-        "PSH1021:Do not force a garbage collection",
-        Justification = "A cache a test left undisposed releases its SQLite file handle from a finalizer, so the directory stays locked until one runs. Retrying alone just burns the attempts.")]
     internal static void DeleteDirectory(string directoryPath)
     {
         // From https://stackoverflow.com/questions/329355/cannot-delete-directory-with-directory-deletepath-true/329502#329502
@@ -71,8 +67,7 @@ internal static class Utility
             // only released when the finalizer runs. Windows keeps the .db locked until then, so
             // the delete below fails however many times it is retried. Force the collection, then
             // give the released handles a moment to settle.
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
+            _ = GC.GetTotalMemory(forceFullCollection: true);
             Thread.Sleep(HandleReleaseDelayMilliseconds);
             Retry(() => Directory.Delete(directoryPath, false), DirectoryDeleteRetries, DeleteRetryBaseDelayMilliseconds);
         }

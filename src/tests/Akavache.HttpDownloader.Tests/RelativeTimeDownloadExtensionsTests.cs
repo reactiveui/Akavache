@@ -64,6 +64,18 @@ public class RelativeTimeDownloadExtensionsTests
             expectedMethod: HttpMethod.Post,
             expectedHeaders: SampleHeaders);
 
+    /// <summary>A download that states every argument forwards them, with the fetch flag forcing a request on every call.</summary>
+    /// <returns>A task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task DownloadUrlStringWithFetchFlagShouldRefetchOnEveryCall() =>
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequest(
+            static (cache, _) => cache.DownloadUrl(SampleUrl, HttpMethod.Post, TimeSpan.FromHours(LivingHours), SampleHeaders, true),
+            expectedKey: SampleUrl,
+            expectedUri: SampleUri,
+            expectedMethod: HttpMethod.Post,
+            expectedHeaders: SampleHeaders);
+
     /// <summary>A URI download given headers sends them, and the cache serves the repeat because the extension did not force a fetch.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

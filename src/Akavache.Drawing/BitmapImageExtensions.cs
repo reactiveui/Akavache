@@ -12,10 +12,6 @@ namespace Akavache.Drawing;
 #endif
 
 /// <summary>Provides extension methods associated with the <see cref="IBitmap" /> interface.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Usage",
-    "CA2234:Pass System.Uri objects instead of strings",
-    Justification = "The string overloads are long-standing public API. Each is paired with a Uri overload it forwards to, so the Uri form is always available.")]
 public static class BitmapImageExtensions
 {
     /// <summary>Extension members for <c>IBitmap</c>.</summary>
@@ -91,7 +87,7 @@ public static class BitmapImageExtensions
         /// Observable is guaranteed to be returned on the UI thread.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IBitmap> LoadImageFromUrl(string url) =>
-            blobCache.LoadImageFromUrl(url, false, (float?)null, (float?)null, (DateTimeOffset?)null);
+            blobCache.LoadImageFromStringUrl(url, false, (float?)null, (float?)null, (DateTimeOffset?)null);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImage, this method fetches an
@@ -104,7 +100,7 @@ public static class BitmapImageExtensions
         /// Observable is guaranteed to be returned on the UI thread.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IBitmap> LoadImageFromUrl(string url, bool fetchAlways) =>
-            blobCache.LoadImageFromUrl(url, fetchAlways, (float?)null, (float?)null, (DateTimeOffset?)null);
+            blobCache.LoadImageFromStringUrl(url, fetchAlways, (float?)null, (float?)null, (DateTimeOffset?)null);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImage, this method fetches an
@@ -118,7 +114,7 @@ public static class BitmapImageExtensions
         /// Observable is guaranteed to be returned on the UI thread.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IBitmap> LoadImageFromUrl(string url, bool fetchAlways, float? desiredWidth) =>
-            blobCache.LoadImageFromUrl(url, fetchAlways, desiredWidth, (float?)null, (DateTimeOffset?)null);
+            blobCache.LoadImageFromStringUrl(url, fetchAlways, desiredWidth, (float?)null, (DateTimeOffset?)null);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImage, this method fetches an
@@ -133,7 +129,7 @@ public static class BitmapImageExtensions
         /// Observable is guaranteed to be returned on the UI thread.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IBitmap> LoadImageFromUrl(string url, bool fetchAlways, float? desiredWidth, float? desiredHeight) =>
-            blobCache.LoadImageFromUrl(url, fetchAlways, desiredWidth, desiredHeight, (DateTimeOffset?)null);
+            blobCache.LoadImageFromStringUrl(url, fetchAlways, desiredWidth, desiredHeight, (DateTimeOffset?)null);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImage, this method fetches an
@@ -151,8 +147,7 @@ public static class BitmapImageExtensions
         {
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
 
-            return blobCache.DownloadUrl(url, fetchAlways: fetchAlways, absoluteExpiration: absoluteExpiration)
-                .SelectManyThen(BitmapBufferExtensions.ThrowOnBadImageBuffer, x => x.BytesToImage(desiredWidth, desiredHeight));
+            return blobCache.LoadImageFromStringUrl(url, fetchAlways, desiredWidth, desiredHeight, absoluteExpiration);
         }
 
         /// <summary>
@@ -240,7 +235,7 @@ public static class BitmapImageExtensions
         /// Observable is guaranteed to be returned on the UI thread.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IBitmap> LoadImageFromUrl(string key, string url) =>
-            blobCache.LoadImageFromUrl(key, url, false, (float?)null, (float?)null, (DateTimeOffset?)null);
+            blobCache.LoadImageFromStringUrl(key, url, false, (float?)null, (float?)null, (DateTimeOffset?)null);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImage, this method fetches an
@@ -254,7 +249,7 @@ public static class BitmapImageExtensions
         /// Observable is guaranteed to be returned on the UI thread.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IBitmap> LoadImageFromUrl(string key, string url, bool fetchAlways) =>
-            blobCache.LoadImageFromUrl(key, url, fetchAlways, (float?)null, (float?)null, (DateTimeOffset?)null);
+            blobCache.LoadImageFromStringUrl(key, url, fetchAlways, (float?)null, (float?)null, (DateTimeOffset?)null);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImage, this method fetches an
@@ -269,7 +264,7 @@ public static class BitmapImageExtensions
         /// Observable is guaranteed to be returned on the UI thread.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IBitmap> LoadImageFromUrl(string key, string url, bool fetchAlways, float? desiredWidth) =>
-            blobCache.LoadImageFromUrl(key, url, fetchAlways, desiredWidth, (float?)null, (DateTimeOffset?)null);
+            blobCache.LoadImageFromStringUrl(key, url, fetchAlways, desiredWidth, (float?)null, (DateTimeOffset?)null);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImage, this method fetches an
@@ -285,7 +280,7 @@ public static class BitmapImageExtensions
         /// Observable is guaranteed to be returned on the UI thread.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IBitmap> LoadImageFromUrl(string key, string url, bool fetchAlways, float? desiredWidth, float? desiredHeight) =>
-            blobCache.LoadImageFromUrl(key, url, fetchAlways, desiredWidth, desiredHeight, (DateTimeOffset?)null);
+            blobCache.LoadImageFromStringUrl(key, url, fetchAlways, desiredWidth, desiredHeight, (DateTimeOffset?)null);
 
         /// <summary>
         /// A combination of DownloadUrl and LoadImage, this method fetches an
@@ -304,8 +299,7 @@ public static class BitmapImageExtensions
         {
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
 
-            return blobCache.DownloadUrl(key, url, fetchAlways: fetchAlways, absoluteExpiration: absoluteExpiration)
-                .SelectManyThen(BitmapBufferExtensions.ThrowOnBadImageBuffer, x => x.BytesToImage(desiredWidth, desiredHeight));
+            return blobCache.LoadImageFromStringUrl(key, url, fetchAlways, desiredWidth, desiredHeight, absoluteExpiration);
         }
 
         /// <summary>
@@ -407,6 +401,56 @@ public static class BitmapImageExtensions
 
             return image.ImageToBytes()
                 .SelectMany(bytes => blobCache.Insert(key, bytes, absoluteExpiration));
+        }
+
+        /// <summary>Downloads an image from a string URL, using the URL as the cache key, and decodes it.</summary>
+        /// <param name="url">The URL to download.</param>
+        /// <param name="fetchAlways">If we should always fetch the image from the URL even if we have one in the blob.</param>
+        /// <param name="desiredWidth">The desired width.</param>
+        /// <param name="desiredHeight">The desired height.</param>
+        /// <param name="absoluteExpiration">An optional expiration date.</param>
+        /// <returns>A Future result representing the bitmap image.</returns>
+        internal IObservable<IBitmap> LoadImageFromStringUrl(string url, bool fetchAlways, float? desiredWidth, float? desiredHeight, DateTimeOffset? absoluteExpiration)
+        {
+            ArgumentExceptionHelper.ThrowIfNull(blobCache);
+            ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
+
+            return blobCache.DownloadUrl(new Uri(url), fetchAlways: fetchAlways, absoluteExpiration: absoluteExpiration)
+                .ToDecodedBitmap(desiredWidth, desiredHeight);
+        }
+
+        /// <summary>Downloads an image from a string URL under an explicit cache key and decodes it.</summary>
+        /// <param name="key">The key to store with.</param>
+        /// <param name="url">The URL to download.</param>
+        /// <param name="fetchAlways">If we should always fetch the image from the URL even if we have one in the blob.</param>
+        /// <param name="desiredWidth">The desired width.</param>
+        /// <param name="desiredHeight">The desired height.</param>
+        /// <param name="absoluteExpiration">An optional expiration date.</param>
+        /// <returns>A Future result representing the bitmap image.</returns>
+        internal IObservable<IBitmap> LoadImageFromStringUrl(string key, string url, bool fetchAlways, float? desiredWidth, float? desiredHeight, DateTimeOffset? absoluteExpiration)
+        {
+            ArgumentExceptionHelper.ThrowIfNull(blobCache);
+            ArgumentValidation.ThrowIfNullOrWhiteSpace(key);
+            ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
+
+            return blobCache.DownloadUrl(key, new Uri(url), fetchAlways: fetchAlways, absoluteExpiration: absoluteExpiration)
+                .ToDecodedBitmap(desiredWidth, desiredHeight);
+        }
+    }
+
+    /// <summary>Extension members for a downloaded byte stream.</summary>
+    /// <param name="downloaded">The observable emitting the downloaded image bytes.</param>
+    extension(IObservable<byte[]> downloaded)
+    {
+        /// <summary>Validates the downloaded bytes as an image and decodes them into a bitmap.</summary>
+        /// <param name="desiredWidth">The desired width.</param>
+        /// <param name="desiredHeight">The desired height.</param>
+        /// <returns>A Future result representing the bitmap image.</returns>
+        internal IObservable<IBitmap> ToDecodedBitmap(float? desiredWidth, float? desiredHeight)
+        {
+            ArgumentExceptionHelper.ThrowIfNull(downloaded);
+
+            return downloaded.SelectManyThen(BitmapBufferExtensions.ThrowOnBadImageBuffer, x => x.BytesToImage(desiredWidth, desiredHeight));
         }
     }
 }

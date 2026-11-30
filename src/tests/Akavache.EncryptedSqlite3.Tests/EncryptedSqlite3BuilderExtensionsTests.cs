@@ -81,8 +81,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
         EncryptedSqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
         using (Utility.WithEmptyDirectory(out _))
         {
-            var builder = CacheDatabase.CreateBuilder()
-                .WithApplicationName($"WithSqliteDefaultsEncryptedTest_{Guid.NewGuid():N}")
+            var builder = CacheDatabase.CreateBuilder($"WithSqliteDefaultsEncryptedTest_{Guid.NewGuid():N}")
                 .WithSerializer<SystemJsonSerializer>();
 
             var result = builder.WithSqliteDefaults(DatabasePassword);
@@ -115,8 +114,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
     [Test]
     public async Task CreateEncryptedSqliteCacheShouldThrowOnEmptyName()
     {
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName("CreateEncryptedSqliteCacheEmptyName")
+        var builder = CacheDatabase.CreateBuilder("CreateEncryptedSqliteCacheEmptyName")
             .WithSerializer<SystemJsonSerializer>();
 
         await Assert.That(() => EncryptedSqlite3.EncryptedSqliteCacheNameExtensions.CreateEncryptedSqliteCache(string.Empty, builder, PlaceholderPassword))
@@ -128,8 +126,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
     [Test]
     public async Task CreateEncryptedSqliteCacheShouldThrowWhenNoSerializer()
     {
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName("CreateEncryptedSqliteCacheNoSerializer");
+        var builder = CacheDatabase.CreateBuilder("CreateEncryptedSqliteCacheNoSerializer");
 
         await Assert.That(() => EncryptedSqlite3.EncryptedSqliteCacheNameExtensions.CreateEncryptedSqliteCache(UserAccountCacheName, builder, PlaceholderPassword))
             .Throws<InvalidOperationException>();
@@ -141,8 +138,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
     public async Task CreateEncryptedSqliteCacheShouldThrowOnWhitespaceName()
     {
         EncryptedSqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName("CreateEncryptedSqliteCacheWhitespaceName")
+        var builder = CacheDatabase.CreateBuilder("CreateEncryptedSqliteCacheWhitespaceName")
             .WithSerializer<SystemJsonSerializer>();
 
         await Assert.That(() => EncryptedSqlite3.EncryptedSqliteCacheNameExtensions.CreateEncryptedSqliteCache("   ", builder, PlaceholderPassword))
@@ -155,8 +151,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
     public async Task CreateEncryptedSqliteCacheShouldReturnValidCache()
     {
         EncryptedSqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName($"CreateEncryptedSqliteCacheHappy_{Guid.NewGuid():N}")
+        var builder = CacheDatabase.CreateBuilder($"CreateEncryptedSqliteCacheHappy_{Guid.NewGuid():N}")
             .WithSerializer<SystemJsonSerializer>()
             .WithEncryptedSqliteProvider();
 
@@ -179,8 +174,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
     public async Task CreateEncryptedSqliteCacheShouldPropagateForcedDateTimeKind()
     {
         EncryptedSqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName($"CreateEncryptedSqliteCacheForcedDtk_{Guid.NewGuid():N}")
+        var builder = CacheDatabase.CreateBuilder($"CreateEncryptedSqliteCacheForcedDtk_{Guid.NewGuid():N}")
             .WithSerializer<SystemJsonSerializer>()
             .WithEncryptedSqliteProvider()
             .UseForcedDateTimeKind(DateTimeKind.Utc);
@@ -203,8 +197,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
     public async Task CreateEncryptedSqliteCacheShouldSupportLegacyFileLocation()
     {
         EncryptedSqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName($"CreateEncryptedSqliteCacheLegacy_{Guid.NewGuid():N}")
+        var builder = CacheDatabase.CreateBuilder($"CreateEncryptedSqliteCacheLegacy_{Guid.NewGuid():N}")
             .WithSerializer<SystemJsonSerializer>()
             .WithEncryptedSqliteProvider()
             .WithLegacyFileLocation();
@@ -227,8 +220,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
     public async Task WithSqliteDefaultsShouldPropagateForcedDateTimeKindToAllCaches()
     {
         EncryptedSqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
-        var builder = CacheDatabase.CreateBuilder()
-            .WithApplicationName($"WithSqliteDefaultsEncryptedDtk_{Guid.NewGuid():N}")
+        var builder = CacheDatabase.CreateBuilder($"WithSqliteDefaultsEncryptedDtk_{Guid.NewGuid():N}")
             .WithSerializer<SystemJsonSerializer>()
             .UseForcedDateTimeKind(DateTimeKind.Utc);
 
@@ -274,7 +266,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
         SystemJsonSerializer serializer = new();
         FakeBuilder builder = new() { ApplicationName = string.Empty, Serializer = serializer, SerializerTypeName = typeof(SystemJsonSerializer).AssemblyQualifiedName, };
 
-        await Assert.That(() => builder.WithSqliteDefaults("test123"))
+        await Assert.That(() => builder.WithSqliteDefaults(DatabasePassword))
             .Throws<InvalidOperationException>();
     }
 
@@ -286,7 +278,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
         SystemJsonSerializer serializer = new();
         FakeBuilder builder = new() { ApplicationName = string.Empty, Serializer = serializer, SerializerTypeName = typeof(SystemJsonSerializer).AssemblyQualifiedName, };
 
-        await Assert.That(() => EncryptedSqlite3.EncryptedSqliteCacheNameExtensions.CreateEncryptedSqliteCache(UserAccountCacheName, builder, "test123"))
+        await Assert.That(() => EncryptedSqlite3.EncryptedSqliteCacheNameExtensions.CreateEncryptedSqliteCache(UserAccountCacheName, builder, DatabasePassword))
             .Throws<ArgumentException>();
     }
 
@@ -295,7 +287,7 @@ public class EncryptedSqlite3BuilderExtensionsTests
     /// <returns>A configured <see cref="IAkavacheBuilder"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IAkavacheBuilder CreateBuilder(string applicationName) =>
-        CacheDatabase.CreateBuilder().WithApplicationName(applicationName);
+        CacheDatabase.CreateBuilder(applicationName);
 
     /// <summary>
     /// Minimal <see cref="IAkavacheBuilder"/> stub used to drive validation paths that

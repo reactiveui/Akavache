@@ -588,8 +588,9 @@ public class ErrorHandlingAndEdgeCaseTests
 
                 var retrieved = cache.GetObject<DateTime>(dateTimeCase.Key).SubscribeGetValue();
 
-                // Assert - Allow for some tolerance due to serialization precision
-                var timeDifference = Math.Abs((dateTimeCase.Value - retrieved).TotalMilliseconds);
+                // Assert - compare instants, not clock readings: a local time inside a DST gap does not exist,
+                // so it comes back as the equivalent instant with a different local clock reading.
+                var timeDifference = Math.Abs((dateTimeCase.Value.ToUniversalTime() - retrieved.ToUniversalTime()).TotalMilliseconds);
                 await Assert.That(timeDifference).IsLessThan(SerializationToleranceMilliseconds);
             }
             catch (Exception ex)

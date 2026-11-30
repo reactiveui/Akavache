@@ -57,11 +57,11 @@ public static class UniversalSerializer
     /// <param name="data">The serialized data.</param>
     /// <param name="primarySerializer">The primary serializer to try first.</param>
     /// <returns>The deserialized object.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [SuppressMessage(
         "Design",
         "SST2307:Type parameter appears in no parameter",
         Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [RequiresUnreferencedCode("Universal deserialization requires types to be preserved.")]
     [RequiresDynamicCode("Universal deserialization requires types to be preserved.")]
     public static T? Deserialize<T>(byte[] data, ISerializer primarySerializer) =>
@@ -190,11 +190,11 @@ public static class UniversalSerializer
     /// <param name="requestedKey">The original key that was requested.</param>
     /// <param name="primarySerializer">The primary serializer being used.</param>
     /// <returns>A one-shot observable that emits the resolved value, or <see langword="default"/> if no matching key was found.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [SuppressMessage(
         "Design",
         "SST2307:Type parameter appears in no parameter",
         Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [RequiresUnreferencedCode("Universal key compatibility requires types to be preserved.")]
     [RequiresDynamicCode("Universal key compatibility requires types to be preserved.")]
     public static Task<T?> TryFindDataWithAlternativeKeysAsync<T>(

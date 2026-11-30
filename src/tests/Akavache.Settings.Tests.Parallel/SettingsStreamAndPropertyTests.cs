@@ -438,10 +438,6 @@ public class SettingsStreamAndPropertyTests
         /// </para>
         /// </summary>
         /// <exception cref="InvalidOperationException">Thrown when <c>SettingsStorage._streams</c> has been renamed or retyped.</exception>
-        [SuppressMessage(
-            "Usage",
-            "CA2000:Dispose objects before losing scope",
-            Justification = "Intentionally leaking for test.")]
         internal void InjectThrowingStream()
         {
             var field = typeof(SettingsStorage).GetTypeInfo().GetDeclaredField("_streams")

@@ -48,18 +48,12 @@ public static class AkavacheBuilderExtensions
         /// <param name="configure">Action to configure the JSON serializer options.</param>
         /// <returns>The builder instance for fluent configuration.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="configure"/> is null.</exception>
-        [SuppressMessage(
-            "Performance",
-            "PSH1416:Cache the constructed options in a static readonly field",
-            Justification = "These options exist to be mutated by the caller's configure delegate, so each "
-                + "call needs its own instance. Sharing one static instance would leak one caller's "
-                + "configuration into every other caller.")]
         public IAkavacheBuilder UseSystemTextJsonSerializer(Action<JsonSerializerOptions> configure)
         {
             ArgumentExceptionHelper.ThrowIfNull(builder);
             ArgumentExceptionHelper.ThrowIfNull(configure);
 
-            JsonSerializerOptions settings = new();
+            var settings = new SystemJsonSerializer().GetEffectiveOptions();
             configure(settings);
             _ = builder.WithSerializer(() => new SystemJsonSerializer { Options = settings });
             UniversalSerializer.RegisterSerializer(() => new SystemJsonSerializer { Options = settings });

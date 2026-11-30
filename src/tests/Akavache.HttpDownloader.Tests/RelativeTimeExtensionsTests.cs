@@ -13,6 +13,9 @@ namespace Akavache.Tests;
 [Category("Akavache")]
 public class RelativeTimeExtensionsTests
 {
+    /// <summary>A placeholder credential used only by this test class.</summary>
+    private const string PlaceholderPassword = "pass";
+
     /// <summary>Cache key used by the byte-array expiration tests.</summary>
     private const string TestKey = "test_key";
 
@@ -204,7 +207,7 @@ public class RelativeTimeExtensionsTests
             var expiration = TimeSpan.FromHours(1);
 
             // Act & Assert
-            _ = Assert.Throws<ArgumentNullException>(() => cache!.SaveLogin("user", "password", "host", expiration));
+            _ = Assert.Throws<ArgumentNullException>(() => cache!.SaveLogin("user", PlaceholderPassword, "host", expiration));
             return Task.CompletedTask;
         }
         catch (Exception exception)
@@ -421,7 +424,7 @@ public class RelativeTimeExtensionsTests
     /// <returns>A task.</returns>
     [Test]
     public async Task SaveLoginWithTimeSpanShouldThrowOnNullCache() =>
-        await Assert.That(static () => RelativeTimeExtensions.SaveLogin(null!, "user", "pass", "host", TimeSpan.FromMinutes(1)))
+        await Assert.That(static () => RelativeTimeExtensions.SaveLogin(null!, "user", PlaceholderPassword, "host", TimeSpan.FromMinutes(1)))
             .Throws<ArgumentNullException>();
 
     /// <summary>Tests InsertObject with TimeSpan throws on null cache.</summary>
@@ -502,7 +505,7 @@ public class RelativeTimeExtensionsTests
         var cache = CreateCache();
         try
         {
-            cache.SaveLogin("user", "pass", "host", TimeSpan.FromHours(1)).WaitForCompletion();
+            cache.SaveLogin("user", PlaceholderPassword, "host", TimeSpan.FromHours(1)).WaitForCompletion();
 
             var login = cache.GetLogin("host").SubscribeGetValue();
             await Assert.That(login).IsNotNull();

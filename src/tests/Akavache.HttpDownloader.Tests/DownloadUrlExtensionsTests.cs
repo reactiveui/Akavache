@@ -12,16 +12,14 @@ namespace Akavache.Integration.Tests;
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
 [NotInParallel("CacheDatabaseState")]
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Usage",
-    "CA2234:Pass System.Uri objects instead of strings",
-    Justification = "These tests exist to exercise the string-URL overloads of the public Akavache API. "
-        + "Each is paired with a Uri twin, so calling the Uri overload here would delete the only "
-        + "coverage the string overloads have.")]
 public class DownloadUrlExtensionsTests
 {
     /// <summary>DownloadUrl(string) should throw on null cache.</summary>
     /// <returns>A task.</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Usage",
+        "CA2234:Pass System.Uri objects instead of strings",
+        Justification = "Exercises the public string URL overload.")]
     [Test]
     public async Task DownloadUrlShouldValidateArguments()
     {
@@ -46,6 +44,10 @@ public class DownloadUrlExtensionsTests
 
     /// <summary>DownloadUrl(string) should download and cache content from a local server.</summary>
     /// <returns>A task.</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Usage",
+        "CA2234:Pass System.Uri objects instead of strings",
+        Justification = "Exercises the public string URL overload.")]
     [Test]
     public async Task DownloadUrlStringShouldDownloadAndCache()
     {
@@ -77,6 +79,10 @@ public class DownloadUrlExtensionsTests
 
     /// <summary>DownloadUrl(key, string) should store content under the explicit key.</summary>
     /// <returns>A task.</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Usage",
+        "CA2234:Pass System.Uri objects instead of strings",
+        Justification = "Exercises the public string URL overload.")]
     [Test]
     public async Task DownloadUrlKeyStringShouldStoreUnderExplicitKey()
     {
@@ -112,6 +118,10 @@ public class DownloadUrlExtensionsTests
 
     /// <summary>DownloadUrl with fetchAlways=true (string key + string url) should bypass cache.</summary>
     /// <returns>A task.</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Usage",
+        "CA2234:Pass System.Uri objects instead of strings",
+        Justification = "Exercises the public string URL overload.")]
     [Test]
     public async Task DownloadUrlKeyStringFetchAlwaysShouldBypassCache()
     {

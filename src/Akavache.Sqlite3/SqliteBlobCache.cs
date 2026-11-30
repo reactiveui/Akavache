@@ -26,11 +26,10 @@ namespace Akavache.Sqlite3;
 /// </summary>
 #if ENCRYPTED
 [System.Diagnostics.DebuggerDisplay("EncryptedSqliteBlobCache: {Connection}")]
-[SuppressMessage("Documentation", "SST1649:File name should match the first type", Justification = "Reused file.")]
-public class EncryptedSqliteBlobCache : ISecureBlobCache
+public partial class EncryptedSqliteBlobCache : ISecureBlobCache
 #else
 [System.Diagnostics.DebuggerDisplay("SqliteBlobCache: {Connection}")]
-public class SqliteBlobCache : IBlobCache
+public partial class SqliteBlobCache : IBlobCache
 #endif
 {
     /// <summary>Runtime class name.</summary>
@@ -717,78 +716,6 @@ public class SqliteBlobCache : IBlobCache
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>Converts an optional offset to UTC time.</summary>
-    /// <param name="absoluteExpiration">The expiration, or null.</param>
-    /// <returns>The UTC time, or null.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static DateTime? ToExpiryValue(DateTimeOffset? absoluteExpiration) =>
-        absoluteExpiration?.UtcDateTime;
-
-    /// <summary>Reads a value from the legacy V10 <c>CacheElement</c> table.</summary>
-    /// <param name="connection">The Akavache SQLite connection.</param>
-    /// <param name="key">The cache key.</param>
-    /// <param name="now">Current time for expiry checks.</param>
-    /// <param name="type">Type filter.</param>
-    /// <returns>The raw legacy bytes, or <see langword="null"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IObservable<byte[]?> TryGetLegacyValue(IAkavacheConnection connection, string key, DateTimeOffset now, Type? type) =>
-        connection.TryReadLegacyV10Value(key, now, type);
-
-    /// <summary>Initializes the database schema.</summary>
-    /// <param name="connection">The Akavache SQLite connection.</param>
-    /// <param name="gate">The initialization signal.</param>
-    /// <param name="scheduler">The scheduler.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void InitializeDatabase(IAkavacheConnection connection, InitSignal gate, ISequencer scheduler) =>
-        connection.CreateSchema()
-            .SubscribeOn(scheduler)
-            .Subscribe(
-                onNext: static _ => { },
-                onError: gate.Fail,
-                onCompleted: gate.Complete);
-
-    /// <summary>Materializes keys into a concrete list.</summary>
-    /// <param name="keys">The key sequence.</param>
-    /// <returns>An read-only view of the keys.</returns>
-    internal static IReadOnlyList<string> MaterializeKeys(IEnumerable<string> keys)
-    {
-        if (keys is IReadOnlyList<string> alreadyList)
-        {
-            return alreadyList;
-        }
-
-        if (keys is ICollection<string> collection)
-        {
-            var buffer = new string[collection.Count];
-            collection.CopyTo(buffer, 0);
-            return buffer;
-        }
-
-        return [.. keys];
-    }
-
-    /// <summary>Constructs a list of cache entry rows.</summary>
-    /// <param name="keyValuePairs">The source key/value pairs.</param>
-    /// <param name="typeName">Optional type discriminator.</param>
-    /// <param name="createdAt">Creation timestamp.</param>
-    /// <param name="expiry">Optional absolute expiration.</param>
-    /// <returns>A materialized list of rows.</returns>
-    internal static List<CacheEntry> BuildCacheEntries(
-        IEnumerable<KeyValuePair<string, byte[]>> keyValuePairs,
-        string? typeName,
-        DateTimeOffset createdAt,
-        DateTimeOffset? expiry)
-    {
-        var entries = new List<CacheEntry>(
-            keyValuePairs is ICollection<KeyValuePair<string, byte[]>> c ? c.Count : DefaultEntryCapacity);
-        foreach (var kvp in keyValuePairs)
-        {
-            entries.Add(new(kvp.Key, typeName, kvp.Value, createdAt, expiry));
-        }
-
-        return entries;
-    }
-
     /// <summary>Reads a single value with legacy fallback.</summary>
     /// <param name="key">The cache key.</param>
     /// <param name="type">Optional type filter.</param>
@@ -824,12 +751,6 @@ public class SqliteBlobCache : IBlobCache
 
     /// <summary>Releases the resources used by the instance.</summary>
     /// <param name="isDisposing">true to release managed resources.</param>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "Design",
-        "SST1429:Handle, rethrow, or narrow this catch",
-        Justification = "Dispose must not throw. The checkpoint is a best-effort flush against a connection that "
-                        + "may already be partially torn down, and the WAL is durable regardless, so every failure "
-                        + "here is deliberately swallowed.")]
     protected virtual void Dispose(bool isDisposing)
     {
         if (!DisposeHelper.TryClaimDispose(isDisposing, ref _disposed))
@@ -843,9 +764,10 @@ public class SqliteBlobCache : IBlobCache
                 static _ => { },
                 static _ => { });
         }
-        catch
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // Connection may already be partially torn down.
+            // Dispose must not throw: the checkpoint is a best-effort flush against a connection that
+            // may already be partially torn down, and the WAL is durable regardless.
         }
 
         Connection.Dispose();

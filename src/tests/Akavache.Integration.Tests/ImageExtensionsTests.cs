@@ -51,14 +51,14 @@ public class ImageExtensionsTests
     /// <summary>Repeated image-byte requests reuse the cached payload for each URL overload.</summary>
     /// <param name="overload">The URL overload to exercise.</param>
     /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    [Arguments(0)]
-    [Arguments(1)]
-    [Arguments(2)]
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Exercises the public string URL overload alongside the Uri overload.")]
+    [Test]
+    [Arguments(0)]
+    [Arguments(1)]
+    [Arguments(2)]
     public async Task LoadImageBytesFromUrl_RepeatedLoads_ReturnCachedBytes(int overload)
     {
         const int RequestCount = 2;
@@ -346,11 +346,11 @@ public class ImageExtensionsTests
 
     /// <summary>Tests that LoadImageBytesFromUrl throws ArgumentNullException when cache is null.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
-    [Test]
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public Task LoadImageBytesFromUrlShouldThrowArgumentNullExceptionWhenCacheIsNull()
     {
         try
@@ -391,11 +391,11 @@ public class ImageExtensionsTests
 
     /// <summary>Tests that LoadImageBytesFromUrl with key throws ArgumentNullException when cache is null.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
-    [Test]
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public Task LoadImageBytesFromUrlWithKeyShouldThrowArgumentNullExceptionWhenCacheIsNull()
     {
         try
@@ -657,11 +657,11 @@ public class ImageExtensionsTests
 
     /// <summary>Tests that LoadImageBytesFromUrl (string) returns the cached bytes when the URL is already cached.</summary>
     /// <returns>A task.</returns>
-    [Test]
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageBytesFromUrlStringShouldReturnCachedBytes()
     {
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
@@ -707,11 +707,11 @@ public class ImageExtensionsTests
 
     /// <summary>Tests that LoadImageBytesFromUrl with explicit key and string URL returns the cached bytes.</summary>
     /// <returns>A task.</returns>
-    [Test]
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageBytesFromUrlWithKeyAndStringShouldReturnCachedBytes()
     {
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
@@ -759,11 +759,11 @@ public class ImageExtensionsTests
 
     /// <summary>Tests that LoadImageBytesFromUrl throws when the cached bytes are too small to be a valid image.</summary>
     /// <returns>A task.</returns>
-    [Test]
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageBytesFromUrlShouldThrowWhenCachedBytesAreTooSmall()
     {
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
@@ -864,22 +864,22 @@ public class ImageExtensionsTests
 
     /// <summary>Tests LoadImageBytesFromUrl(string url) throws on null cache.</summary>
     /// <returns>A task.</returns>
-    [Test]
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageBytesFromUrlStringShouldThrowOnNullCache() =>
         await Assert.That(static () => ImageExtensions.LoadImageBytesFromUrl(null!, "http://example.com/img.png"))
             .Throws<ArgumentNullException>();
 
     /// <summary>Tests LoadImageBytesFromUrl(string key, string url) throws on null cache.</summary>
     /// <returns>A task.</returns>
-    [Test]
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageBytesFromUrlKeyStringShouldThrowOnNullCache() =>
         await Assert.That(static () =>
                 ImageExtensions.LoadImageBytesFromUrl(null!, "mykey", "http://example.com/img.png"))
@@ -906,11 +906,11 @@ public class ImageExtensionsTests
     /// happy path: serves the URL from the cache (avoiding a network call) and returns the bytes.
     /// </summary>
     /// <returns>A task.</returns>
-    [Test]
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageBytesFromUrlStringShouldServeFromCache()
     {
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
@@ -957,11 +957,11 @@ public class ImageExtensionsTests
     /// (key + string url overload) happy path: serves the cached bytes for the supplied key.
     /// </summary>
     /// <returns>A task.</returns>
-    [Test]
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
         "Usage",
         "CA2234:Pass system uri objects instead of strings",
         Justification = "Test deliberately exercises the string-URL overload of the public Akavache API.")]
+    [Test]
     public async Task LoadImageBytesFromUrlKeyStringShouldServeFromCache()
     {
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
@@ -1056,7 +1056,7 @@ public class ImageExtensionsTests
         /// <inheritdoc/>
         public IObservable<RxVoid> Insert(
             IEnumerable<KeyValuePair<string, byte[]>> keyValuePairs,
-            DateTimeOffset? absoluteExpiration) => throw new NotImplementedException();
+            DateTimeOffset? absoluteExpiration) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1065,7 +1065,7 @@ public class ImageExtensionsTests
 
         /// <inheritdoc/>
         public IObservable<RxVoid> Insert(string key, byte[] data, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1076,7 +1076,7 @@ public class ImageExtensionsTests
         public IObservable<RxVoid> Insert(
             IEnumerable<KeyValuePair<string, byte[]>> keyValuePairs,
             Type type,
-            DateTimeOffset? absoluteExpiration) => throw new NotImplementedException();
+            DateTimeOffset? absoluteExpiration) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1086,7 +1086,7 @@ public class ImageExtensionsTests
         /// <inheritdoc/>
         public IObservable<RxVoid>
             Insert(string key, byte[] data, Type type, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1094,75 +1094,75 @@ public class ImageExtensionsTests
 
         /// <inheritdoc/>
         public IObservable<KeyValuePair<string, byte[]>> Get(IEnumerable<string> keys) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<byte[]?> Get(string key, Type type) => throw new NotImplementedException();
+        public IObservable<byte[]?> Get(string key, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<KeyValuePair<string, byte[]>> Get(IEnumerable<string> keys, Type type) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<KeyValuePair<string, byte[]>> GetAll(Type type) => throw new NotImplementedException();
+        public IObservable<KeyValuePair<string, byte[]>> GetAll(Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<string> GetAllKeys() => throw new NotImplementedException();
+        public IObservable<string> GetAllKeys() => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<string> GetAllKeys(Type type) => throw new NotImplementedException();
+        public IObservable<string> GetAllKeys(Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<(string Key, DateTimeOffset? Time)> GetCreatedAt(IEnumerable<string> keys) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<DateTimeOffset?> GetCreatedAt(string key) => throw new NotImplementedException();
+        public IObservable<DateTimeOffset?> GetCreatedAt(string key) => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<(string Key, DateTimeOffset? Time)> GetCreatedAt(IEnumerable<string> keys, Type type) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<DateTimeOffset?> GetCreatedAt(string key, Type type) => throw new NotImplementedException();
+        public IObservable<DateTimeOffset?> GetCreatedAt(string key, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(string key) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(string key) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(string key, Type type) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(string key, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys, Type type) => throw new NotImplementedException();
+        public IObservable<RxVoid> Invalidate(IEnumerable<string> keys, Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> InvalidateAll(Type type) => throw new NotImplementedException();
+        public IObservable<RxVoid> InvalidateAll(Type type) => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> InvalidateAll() => throw new NotImplementedException();
+        public IObservable<RxVoid> InvalidateAll() => throw new NotSupportedException();
 
         /// <inheritdoc/>
-        public IObservable<RxVoid> Vacuum() => throw new NotImplementedException();
+        public IObservable<RxVoid> Vacuum() => throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(string key, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(string key, Type type, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(IEnumerable<string> keys, DateTimeOffset? absoluteExpiration) =>
-            throw new NotImplementedException();
+            throw new NotSupportedException();
 
         /// <inheritdoc/>
         public IObservable<RxVoid> UpdateExpiration(
             IEnumerable<string> keys,
             Type type,
-            DateTimeOffset? absoluteExpiration) => throw new NotImplementedException();
+            DateTimeOffset? absoluteExpiration) => throw new NotSupportedException();
     }
 }

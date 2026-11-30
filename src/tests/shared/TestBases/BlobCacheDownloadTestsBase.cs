@@ -15,12 +15,6 @@ namespace Akavache.Tests;
 /// ephemeral port.
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Usage",
-    "CA2234:Pass System.Uri objects instead of strings",
-    Justification = "These tests exist to exercise the string-URL overloads of the public Akavache API. "
-        + "Each is paired with a Uri twin, so calling the Uri overload here would delete the only "
-        + "coverage the string overloads have.")]
 public abstract class BlobCacheDownloadTestsBase : IDisposable
 {
     /// <inheritdoc/>
@@ -33,6 +27,10 @@ public abstract class BlobCacheDownloadTestsBase : IDisposable
     /// <summary>Tests to make sure the download url extension methods download correctly.</summary>
     /// <param name="serializerType">Type of the serializer.</param>
     /// <returns>A task to monitor the progress.</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Usage",
+        "CA2234:Pass System.Uri objects instead of strings",
+        Justification = "Exercises the public string URL overload.")]
     [Arguments(typeof(SystemJsonSerializer))]
     [Arguments(typeof(SystemJsonBsonSerializer))]
     [Arguments(typeof(NewtonsoftSerializer))]
@@ -80,6 +78,10 @@ public abstract class BlobCacheDownloadTestsBase : IDisposable
     /// <summary>Tests to make sure the download with key extension method overload performs correctly.</summary>
     /// <param name="serializerType">Type of the serializer.</param>
     /// <returns>A task to monitor the progress.</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Usage",
+        "CA2234:Pass System.Uri objects instead of strings",
+        Justification = "Exercises the public string URL overload.")]
     [Arguments(typeof(SystemJsonSerializer))]
     [Arguments(typeof(SystemJsonBsonSerializer))]
     [Arguments(typeof(NewtonsoftSerializer))]

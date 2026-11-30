@@ -30,10 +30,6 @@ internal static class RequestCache
     /// <param name="key">The cache key.</param>
     /// <param name="fetchFunc">The function to fetch the value if not already in flight.</param>
     /// <returns>An observable that represents the shared fetch operation.</returns>
-    [SuppressMessage(
-        "Modernization",
-        "SST2209:A null-forgiving operator has no local effect",
-        Justification = "T is unconstrained, so the cast to object yields object? without the operator and the cache's IObservable<object> value type no longer matches (CS8619).")]
     internal static IObservable<T> GetOrCreateRequest<T>(string key, Func<IObservable<T>> fetchFunc)
     {
         ArgumentExceptionHelper.ThrowIfNull(fetchFunc);

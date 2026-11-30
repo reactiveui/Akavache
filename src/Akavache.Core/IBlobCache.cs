@@ -264,11 +264,11 @@ public interface IBlobCache : IDisposable
         /// <typeparam name="T">The type of value.</typeparam>
         /// <param name="key">The key not found.</param>
         /// <returns>The observable.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static IObservable<T> ObservableThrowKeyNotFoundException<T>(string key) =>
             ObservableThrowKeyNotFoundException<T>(key, (Exception?)null);
 
@@ -277,11 +277,11 @@ public interface IBlobCache : IDisposable
         /// <param name="key">The key not found.</param>
         /// <param name="innerException">The inner exception if any.</param>
         /// <returns>The observable.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static IObservable<T> ObservableThrowKeyNotFoundException<T>(string key, Exception? innerException) =>
             new ImmediateThrowSignal<T>(new KeyNotFoundException($"The given key '{key}' was not present in the cache.", innerException));
 
@@ -289,11 +289,11 @@ public interface IBlobCache : IDisposable
         /// <typeparam name="T">The type of value.</typeparam>
         /// <param name="obj">The object name that is disposed.</param>
         /// <returns>The observable.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static IObservable<T> ObservableThrowObjectDisposedException<T>(string obj) =>
             ObservableThrowObjectDisposedException<T>(obj, (Exception?)null);
 
@@ -302,11 +302,11 @@ public interface IBlobCache : IDisposable
         /// <param name="obj">The object name that is disposed.</param>
         /// <param name="innerException">The inner exception if any.</param>
         /// <returns>The observable.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static IObservable<T> ObservableThrowObjectDisposedException<T>(string obj, Exception? innerException) =>
             new ImmediateThrowSignal<T>(new ObjectDisposedException($"The cache '{obj}' was disposed.", innerException));
     }

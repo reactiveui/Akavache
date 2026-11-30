@@ -15,10 +15,6 @@ namespace System.Runtime.CompilerServices;
 /// <remarks>
 /// Link: https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.callerargumentexpressionattribute.
 /// </remarks>
-[SuppressMessage(
-    "Design",
-    "SST2324:Do not declare a member more accessible than its containing type",
-    Justification = "Mirrors the shape of the corresponding BCL type (System.CallerArgumentExpressionAttribute); the polyfill compiles only where the BCL lacks it.")]
 [ExcludeFromCodeCoverage]
 [DebuggerNonUserCode]
 [AttributeUsage(AttributeTargets.Parameter, Inherited = false)]

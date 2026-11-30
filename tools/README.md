@@ -31,7 +31,7 @@ public static class AkavacheBuilderExtensions
 There is no shipped/unshipped split and no promotion step — the baseline is updated in the
 same commit that changes the API. When the surface and the file disagree the build fails
 with `PAS0001` (surface not in the baseline), `PAS0002` (baseline entry no longer exists)
-or `PAS0003` (surface differs from the baseline). These scripts update the files for you.
+or `PAS0003` (surface differs from the baseline). This app updates the files for you.
 
 Both sides of the lean/`.Reactive` seam are tracked. `Akavache.X` publishes
 `IObservable<RxVoid>` and `ISequencer`; `Akavache.X.Reactive` compiles the same source
@@ -45,19 +45,12 @@ Only projects with the MSBuild property `TrackPublicApi=true` are processed. The
 
 ### Usage
 
-Linux / macOS:
+It is a C# file-based app, so the same command works on Linux, macOS and Windows:
 
-```bash
-tools/generate-publicapi.sh                 # all tracked libraries, all buildable TFMs
-tools/generate-publicapi.sh Sqlite3         # only projects whose path contains 'Sqlite3'
-tools/generate-publicapi.sh Akavache.Settings
 ```
-
-Windows (PowerShell):
-
-```powershell
-./tools/generate-publicapi.ps1                  # all tracked libraries
-./tools/generate-publicapi.ps1 -Filter Sqlite3  # path filter
+dotnet run --file tools/generate-publicapi.cs                 # all tracked libraries, all buildable TFMs
+dotnet run --file tools/generate-publicapi.cs Sqlite3         # only projects whose path contains 'Sqlite3'
+dotnet run --file tools/generate-publicapi.cs Akavache.Settings
 ```
 
 The optional argument is a case-sensitive substring matched against each project's
@@ -77,8 +70,7 @@ path, so you can scope a run to a single library while iterating.
   * **Linux** builds `net8.0`+, `net10.0-android`, and — via `EnableWindowsTargeting`
     — the .NET Framework and Windows-desktop TFMs. It cannot produce the Apple
     (`-ios` / `-maccatalyst` / `-macos`) baselines.
-  * **Windows** builds everything, given the matching workloads. Use
-    `generate-publicapi.ps1`. This repo's Apple legs are generated on the dockur
+  * **Windows** builds everything, given the matching workloads. This repo's Apple legs are generated on the dockur
     Windows guest (`~/dockur-windows`), where the tree is shared in-guest as
     `\\host.lan\Data\rxui\Akavache`.
   * **macOS** additionally builds the Apple TFMs natively.
@@ -86,7 +78,7 @@ path, so you can scope a run to a single library while iterating.
   existing baseline is restored, rather than being left empty; the rest of the run
   continues. The exit code is non-zero if any TFM failed, so CI can detect an
   incomplete run.
-* The scripts set `MinVerVersionOverride` (default `255.255.255-dev`) so versioning
+* The app sets `MinVerVersionOverride` (default `255.255.255-dev`) so versioning
   does not depend on git history; override it by exporting/setting the variable first.
 
 ### SDK floor

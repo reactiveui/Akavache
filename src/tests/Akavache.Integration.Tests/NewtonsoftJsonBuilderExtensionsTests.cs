@@ -228,5 +228,5 @@ public class NewtonsoftJsonBuilderExtensionsTests
     /// <returns>A configured <see cref="IAkavacheBuilder"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IAkavacheBuilder CreateBuilder(string applicationName) =>
-        CacheDatabase.CreateBuilder().WithApplicationName(applicationName);
+        CacheDatabase.CreateBuilder(applicationName);
 }

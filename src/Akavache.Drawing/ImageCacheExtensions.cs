@@ -12,10 +12,6 @@ namespace Akavache.Drawing;
 #endif
 
 /// <summary>Advanced image caching and manipulation extensions.</summary>
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Usage",
-    "CA2234:Pass System.Uri objects instead of strings",
-    Justification = "The string overloads are long-standing public API. Each is paired with a Uri overload it forwards to, so the Uri form is always available.")]
 public static class ImageCacheExtensions
 {
     /// <summary>Extension members for <c>IBlobCache</c>.</summary>
@@ -68,7 +64,7 @@ public static class ImageCacheExtensions
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
 
             return urls.ToObservable()
-                .SelectMany(url => blobCache.DownloadUrl(url, absoluteExpiration: absoluteExpiration)
+                .SelectMany(url => blobCache.DownloadUrl(ParseUrl(url), absoluteExpiration: absoluteExpiration)
                     .Catch<byte[], Exception>(static _ => ImmutableEmptySignal<byte[]>.Instance))
                 .SelectUnit()
                 .IgnoreElements()
@@ -158,7 +154,7 @@ public static class ImageCacheExtensions
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
             ArgumentExceptionHelper.ThrowIfNull(fallbackImageBytes);
 
-            return blobCache.LoadImageFromUrl(url, fetchAlways, desiredWidth, desiredHeight, absoluteExpiration)
+            return blobCache.LoadImageFromStringUrl(url, fetchAlways, desiredWidth, desiredHeight, absoluteExpiration)
                 .Catch<IBitmap, Exception>(_ => fallbackImageBytes.BytesToImage(desiredWidth, desiredHeight));
         }
 
@@ -213,5 +209,14 @@ public static class ImageCacheExtensions
                 .IgnoreElements()
                 .Concat(ImmutableReturnRxVoidSignal.Instance);
         }
+    }
+
+    /// <summary>Validates and parses a URL string.</summary>
+    /// <param name="url">The URL text.</param>
+    /// <returns>The parsed URI.</returns>
+    private static Uri ParseUrl(string url)
+    {
+        ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
+        return new(url);
     }
 }

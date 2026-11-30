@@ -576,10 +576,6 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
         };
 
     /// <inheritdoc />
-    [SuppressMessage(
-        "Modernization",
-        "SST2209:A null-forgiving operator has no local effect",
-        Justification = "The switch arm above rejects a null type, but that guarantee does not flow into the deferred lambda, so dropping the operator produces CS8602.")]
     public IObservable<RxVoid> UpdateExpiration(string key, Type type, DateTimeOffset? absoluteExpiration) =>
         (string.IsNullOrWhiteSpace(key), type is null, Volatile.Read(ref _disposed) != 0) switch
         {
@@ -603,10 +599,6 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
         };
 
     /// <inheritdoc />
-    [SuppressMessage(
-        "Modernization",
-        "SST2209:A null-forgiving operator has no local effect",
-        Justification = "The switch arm above rejects null keys, but that guarantee does not flow into the deferred lambda, so dropping the operator produces CS8602.")]
     public IObservable<RxVoid> UpdateExpiration(IEnumerable<string> keys, DateTimeOffset? absoluteExpiration) =>
         (keys is null, Volatile.Read(ref _disposed) != 0) switch
         {
@@ -632,10 +624,6 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
         };
 
     /// <inheritdoc />
-    [SuppressMessage(
-        "Modernization",
-        "SST2209:A null-forgiving operator has no local effect",
-        Justification = "The switch arm above rejects a null type, but that guarantee does not flow into the deferred lambda, so dropping the operator produces CS8602.")]
     public IObservable<RxVoid> UpdateExpiration(IEnumerable<string> keys, Type type, DateTimeOffset? absoluteExpiration) =>
         (keys is null, type is null, Volatile.Read(ref _disposed) != 0) switch
         {
@@ -745,32 +733,32 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
     /// <typeparam name="T">The type of object associated with the blob.</typeparam>
     /// <param name="key">The key to return the date for.</param>
     /// <returns>The date the key was created on.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [SuppressMessage(
         "Design",
         "SST2307:Type parameter appears in no parameter",
         Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<DateTimeOffset?> GetObjectCreatedAt<T>(string key) => GetCreatedAt(key, typeof(T));
 
     /// <summary>Invalidates a single object from the cache.</summary>
     /// <typeparam name="T">The type of object associated with the blob.</typeparam>
     /// <param name="key">The key to invalidate.</param>
     /// <returns>A Future result representing the completion of the invalidation.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [SuppressMessage(
         "Design",
         "SST2307:Type parameter appears in no parameter",
         Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<RxVoid> InvalidateObject<T>(string key) => Invalidate(key, typeof(T));
 
     /// <summary>Invalidates all objects of the specified type.</summary>
     /// <typeparam name="T">The type of object associated with the blob.</typeparam>
     /// <returns>A Future result representing the completion of the invalidation.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [SuppressMessage(
         "Design",
         "SST2307:Type parameter appears in no parameter",
         Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<RxVoid> InvalidateAllObjects<T>() => InvalidateAll(typeof(T));
 
     /// <summary>Removes any entries from <paramref name="cache"/> whose <c>ExpiresAt</c> is at or before <paramref name="now"/>.</summary>

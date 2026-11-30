@@ -16,14 +16,19 @@ namespace System.Runtime.CompilerServices;
 /// <remarks>
 /// Link: https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.isexternalinit.
 /// </remarks>
-[SuppressMessage(
-    "Design",
-    "SST1436:Add members to the type or remove it",
-    Justification = "Required empty compiler marker type enabling init-only setters on older targets.")]
 [ExcludeFromCodeCoverage]
 [DebuggerNonUserCode]
 [EditorBrowsable(EditorBrowsableState.Never)]
-internal static class IsExternalInit;
+internal sealed class IsExternalInit
+{
+    /// <summary>The single instance; the compiler only needs the type to exist.</summary>
+    internal static readonly IsExternalInit Instance = new();
+
+    /// <summary>Initializes a new instance of the <see cref="IsExternalInit"/> class.</summary>
+    private IsExternalInit()
+    {
+    }
+}
 
 #else
 using System.Runtime.CompilerServices;

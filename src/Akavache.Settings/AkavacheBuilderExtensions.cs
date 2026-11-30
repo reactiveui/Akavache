@@ -148,11 +148,11 @@ public static class AkavacheBuilderExtensions
         /// </summary>
         /// <typeparam name="T">The settings type whose store should be deleted.</typeparam>
         /// <returns>A one-shot observable that completes when deletion is done.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> DeleteSettingsStore<T>() =>
             builder.DeleteSettingsStore<T>((string?)null);
 
@@ -210,11 +210,11 @@ public static class AkavacheBuilderExtensions
         /// <summary>Gets a settings store that has already been loaded into memory.</summary>
         /// <typeparam name="T">The settings type to retrieve.</typeparam>
         /// <returns>The loaded settings store instance, or <c>null</c> if not found.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ISettingsStorage? GetLoadedSettingsStore<T>() =>
             builder.GetLoadedSettingsStore<T>((string?)null);
 
@@ -239,11 +239,11 @@ public static class AkavacheBuilderExtensions
         /// </summary>
         /// <typeparam name="T">The settings type whose store should be disposed.</typeparam>
         /// <returns>A one-shot observable that completes when disposal is done.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> DisposeSettingsStore<T>() =>
             builder.DisposeSettingsStore<T>((string?)null);
 
@@ -290,11 +290,11 @@ public static class AkavacheBuilderExtensions
         /// <returns>The settings store instance configured for secure storage.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is null.</exception>
         /// <exception cref="InvalidOperationException">Thrown when AkavacheBuilder has not been initialized or serializer is not configured.</exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T GetSecureSettingsStore<T>(string password)
             where T : class, ISettingsStorage, new() =>
             builder.GetSecureSettingsStore<T>(password, (string?)null);
@@ -306,11 +306,11 @@ public static class AkavacheBuilderExtensions
         /// <returns>The settings store instance configured for secure storage.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is null.</exception>
         /// <exception cref="InvalidOperationException">Thrown when AkavacheBuilder has not been initialized or serializer is not configured.</exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T GetSecureSettingsStore<T>(string password, string? overrideDatabaseName)
                 where T : class, ISettingsStorage, new() =>
                 builder.GetSecureSettingsStore<T>(password, overrideDatabaseName, scheduler: null);
@@ -357,11 +357,11 @@ public static class AkavacheBuilderExtensions
         /// <returns>The settings store instance configured for standard storage.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is null.</exception>
         /// <exception cref="InvalidOperationException">Thrown when AkavacheBuilder has not been initialized or serializer is not configured.</exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T GetSettingsStore<T>()
             where T : class, ISettingsStorage, new() =>
             builder.GetSettingsStore<T>((string?)null);
@@ -372,11 +372,11 @@ public static class AkavacheBuilderExtensions
         /// <returns>The settings store instance configured for standard storage.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> is null.</exception>
         /// <exception cref="InvalidOperationException">Thrown when AkavacheBuilder has not been initialized or serializer is not configured.</exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T GetSettingsStore<T>(string? overrideDatabaseName)
                 where T : class, ISettingsStorage, new() =>
                 builder.GetSettingsStore<T>(overrideDatabaseName, scheduler: null);
@@ -426,11 +426,11 @@ public static class AkavacheBuilderExtensions
         /// <returns>The settings store instance configured with the custom cache.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="cache"/> is null.</exception>
         /// <exception cref="InvalidOperationException">Thrown when AkavacheBuilder has not been initialized.</exception>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [SuppressMessage(
             "Design",
             "SST2307:Type parameter appears in no parameter",
             Justification = "The type parameter names the cached or serialized type; there is no argument to infer it from.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T GetSettingsStore<T>(IBlobCache cache)
             where T : class, ISettingsStorage, new() =>
             builder.GetSettingsStore<T>(cache, (string?)null);

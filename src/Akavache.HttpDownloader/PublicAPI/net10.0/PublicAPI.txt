@@ -71,12 +71,14 @@ public static class HttpExtensions
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> DownloadUrl(string key, string url, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
         public System.IObservable<byte[]> DownloadUrl(System.Uri url, System.Net.Http.HttpMethod? method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> DownloadUrl(string url, System.Net.Http.HttpMethod? method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> DownloadUrl(string key, System.Uri url, System.Net.Http.HttpMethod? method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways) { }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> DownloadUrl(string key, string url, System.Net.Http.HttpMethod? method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways) { }
         public System.IObservable<byte[]> DownloadUrl(string key, System.Uri url, System.Net.Http.HttpMethod? method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> DownloadUrl(string key, string url, System.Net.Http.HttpMethod? method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
         public void SetHttpService(Akavache.IHttpService httpService) { }
     }
@@ -136,6 +138,7 @@ public class HttpService : Akavache.IHttpService, System.IDisposable
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public System.IObservable<byte[]> DownloadUrl(Akavache.IBlobCache blobCache, string key, string url, System.Net.Http.HttpMethod? method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways) { }
     public System.IObservable<byte[]> DownloadUrl(Akavache.IBlobCache blobCache, string key, System.Uri url, System.Net.Http.HttpMethod? method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public System.IObservable<byte[]> DownloadUrl(Akavache.IBlobCache blobCache, string key, string url, System.Net.Http.HttpMethod? method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
     protected virtual System.IObservable<System.Net.Http.HttpResponseMessage> MakeWebRequest(System.Uri uri, System.Net.Http.HttpMethod method) { }
     protected virtual System.IObservable<System.Net.Http.HttpResponseMessage> MakeWebRequest(System.Uri uri, System.Net.Http.HttpMethod method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers) { }
@@ -198,10 +201,12 @@ public static class ImageExtensions
         public System.IObservable<byte[]> LoadImageBytesFromUrl(System.Uri url, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> LoadImageBytesFromUrl(string key, System.Uri url, bool fetchAlways) { }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> LoadImageBytesFromUrl(string url, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> LoadImageBytesFromUrl(string key, string url, bool fetchAlways) { }
         public System.IObservable<byte[]> LoadImageBytesFromUrl(string key, System.Uri url, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> LoadImageBytesFromUrl(string key, string url, bool fetchAlways, System.DateTimeOffset? absoluteExpiration) { }
     }
     extension(byte[] imageBytes)
@@ -222,6 +227,7 @@ public static class RelativeTimeDownloadExtensions
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> DownloadUrl(string url, System.Net.Http.HttpMethod httpMethod, System.TimeSpan expiration, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers) { }
         public System.IObservable<byte[]> DownloadUrl(System.Uri url, System.Net.Http.HttpMethod httpMethod, System.TimeSpan expiration, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways) { }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<byte[]> DownloadUrl(string url, System.Net.Http.HttpMethod httpMethod, System.TimeSpan expiration, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, bool fetchAlways) { }
     }
 }

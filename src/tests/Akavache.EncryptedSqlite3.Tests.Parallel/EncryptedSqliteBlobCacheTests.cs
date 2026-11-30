@@ -20,6 +20,9 @@ namespace Akavache.Tests;
 [InheritsTests]
 public class EncryptedSqliteBlobCacheTests : BlobCacheTestsBase
 {
+    /// <summary>A placeholder credential used only by this test class.</summary>
+    private const string PlaceholderPassword = "test123";
+
     /// <summary>Key that exists only in the connection's legacy V10 store.</summary>
     private const string LegacyKey = "legacyKey";
 
@@ -337,7 +340,7 @@ public class EncryptedSqliteBlobCacheTests : BlobCacheTestsBase
     /// <returns>A task.</returns>
     [Test]
     public async Task EncryptedConstructorWithNullFileNameShouldThrow() =>
-        await Assert.That(static () => new EncryptedSqliteBlobCache(null!, "test123", new SystemJsonSerializer()))
+        await Assert.That(static () => new EncryptedSqliteBlobCache(null!, PlaceholderPassword, new SystemJsonSerializer()))
             .Throws<ArgumentNullException>();
 
     /// <summary>

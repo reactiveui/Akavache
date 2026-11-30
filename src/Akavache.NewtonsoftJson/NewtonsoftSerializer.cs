@@ -5,6 +5,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Bson;
+using Newtonsoft.Json.Serialization;
 
 #if REACTIVE_SHIM
 namespace Akavache.Reactive.NewtonsoftJson;
@@ -78,13 +79,6 @@ public class NewtonsoftSerializer : ISerializer
     /// <inheritdoc/>
     [RequiresUnreferencedCode("Using Newtonsoft.Json requires types to be preserved for deserialization.")]
     [RequiresDynamicCode("Using Newtonsoft.Json requires types to be preserved for deserialization.")]
-    [SuppressMessage(
-        "Security",
-        "CA2328:Ensure that JsonSerializerSettings are secure",
-        Justification = "Akavache honours caller-supplied JsonSerializerSettings — including TypeNameHandling — "
-            + "because forcing TypeNameHandling.None would silently break consumers that round-trip polymorphic "
-            + "graphs. Callers deserializing untrusted blobs are responsible for supplying a SerializationBinder "
-            + "via Options.")]
     public T? Deserialize<T>(byte[] bytes)
     {
         if (bytes is null || bytes.Length == 0)
@@ -140,13 +134,6 @@ public class NewtonsoftSerializer : ISerializer
     /// <param name="settings">The Newtonsoft.Json settings to use.</param>
     /// <param name="value">When this method returns <see langword="true"/>, contains the unwrapped value; otherwise <c>default</c>.</param>
     /// <returns><see langword="true"/> if a non-null wrapper was produced.</returns>
-    [SuppressMessage(
-        "Security",
-        "CA2328:Ensure that JsonSerializerSettings are secure",
-        Justification = "Akavache honours caller-supplied JsonSerializerSettings — including TypeNameHandling — "
-            + "because forcing TypeNameHandling.None would silently break consumers that round-trip polymorphic "
-            + "graphs. Callers deserializing untrusted blobs are responsible for supplying a SerializationBinder "
-            + "via Options.")]
     internal static bool TryUnwrapSimpleObjectWrapper<T>(string jsonString, JsonSerializerSettings settings, out T? value)
     {
         try
@@ -242,13 +229,6 @@ public class NewtonsoftSerializer : ISerializer
     /// <returns>The deserialized object or default.</returns>
     [RequiresUnreferencedCode("Using Newtonsoft.Json requires types to be preserved for deserialization.")]
     [RequiresDynamicCode("Using Newtonsoft.Json requires types to be preserved for deserialization.")]
-    [SuppressMessage(
-        "Security",
-        "CA2328:Ensure that JsonSerializerSettings are secure",
-        Justification = "Akavache honours caller-supplied JsonSerializerSettings — including TypeNameHandling — "
-            + "because forcing TypeNameHandling.None would silently break consumers that round-trip polymorphic "
-            + "graphs. Callers deserializing untrusted blobs are responsible for supplying a SerializationBinder "
-            + "via Options.")]
     internal T? TryDeserializeFromOtherFormats<T>(byte[] bytes)
     {
         // First try BSON format if not already attempted
@@ -308,14 +288,6 @@ public class NewtonsoftSerializer : ISerializer
 
     /// <summary>Returns a copy of the current <see cref="JsonSerializerSettings"/> with the Akavache contract resolver applied.</summary>
     /// <returns>The effective <see cref="JsonSerializerSettings"/> used for serialization.</returns>
-    [SuppressMessage(
-        "Security",
-        "CA2328:Ensure that JsonSerializerSettings are secure",
-        Justification = "We honour caller-supplied JsonSerializerSettings — including TypeNameHandling — because "
-            + "Akavache is a generic serialization layer and forcing TypeNameHandling.None would silently break "
-            + "consumers that round-trip polymorphic graphs (a documented Newtonsoft.Json feature). Callers who "
-            + "deserialize untrusted blobs are responsible for restricting the binder via Options.SerializationBinder "
-            + "before they hand the settings to us.")]
     internal JsonSerializerSettings GetEffectiveSettings()
     {
         var settings = Options ?? new JsonSerializerSettings();
@@ -345,7 +317,7 @@ public class NewtonsoftSerializer : ISerializer
             MetadataPropertyHandling = settings.MetadataPropertyHandling,
             TypeNameAssemblyFormatHandling = settings.TypeNameAssemblyFormatHandling,
             ConstructorHandling = settings.ConstructorHandling,
-            SerializationBinder = settings.SerializationBinder,
+            SerializationBinder = settings.SerializationBinder ?? new DefaultSerializationBinder(),
             Error = settings.Error,
         };
 
@@ -358,7 +330,6 @@ public class NewtonsoftSerializer : ISerializer
 
     /// <summary>Simple ObjectWrapper for compatibility with other serializers.</summary>
     /// <typeparam name="T">The wrapped type.</typeparam>
-    [SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Used for JSON deserialization")]
     internal class SimpleObjectWrapper<T>
     {
         /// <summary>Gets or sets the wrapped value.</summary>

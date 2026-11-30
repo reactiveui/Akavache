@@ -16,6 +16,9 @@ namespace Akavache.Tests;
 [Category("Akavache")]
 public class EncryptedSqlitePclRawConnectionTests
 {
+    /// <summary>A placeholder credential used only by this test class.</summary>
+    private const string QuotedPassword = "it's a te'st";
+
     /// <summary>The password used for the encrypted test database.</summary>
     private const string TestPassword = "test-password";
 
@@ -856,7 +859,7 @@ public class EncryptedSqlitePclRawConnectionTests
         var dbPath = Path.Combine(path, $"test_{Guid.NewGuid():N}.db");
 
         // A password containing single quotes exercises the Replace("'", "''") path.
-        using var conn = SqlitePclRawConnection.Create(dbPath, "it's a te'st", readOnly: false);
+        using var conn = SqlitePclRawConnection.Create(dbPath, QuotedPassword, readOnly: false);
         conn.CreateSchema().WaitForCompletion();
 
         var now = TimeProvider.System.GetUtcNow();
@@ -1061,7 +1064,6 @@ public class EncryptedSqlitePclRawConnectionTests
 
     /// <summary>Creates the legacy V10 CacheElement table using a direct SQLite connection.</summary>
     /// <param name="dbPath">The database file path.</param>
-    [SuppressMessage("StyleCop.CSharp.ReadabilityRules", "SA1118:Parameter should not span multiple lines", Justification = "Multi line sql statement. Needs the span.")]
     private static void CreateLegacyV10Table(string dbPath)
     {
         Batteries_V2.Init();

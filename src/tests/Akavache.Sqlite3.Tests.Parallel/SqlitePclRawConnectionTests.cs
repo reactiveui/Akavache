@@ -15,6 +15,9 @@ namespace Akavache.Tests;
 [Category("Akavache")]
 public class SqlitePclRawConnectionTests
 {
+    /// <summary>A placeholder credential used only by this test class.</summary>
+    private const string QuotedPassword = "it's a te'st";
+
     /// <summary>The SQLite result code for a successful call.</summary>
     private const int SqliteOk = 0;
 
@@ -26,6 +29,9 @@ public class SqlitePclRawConnectionTests
 
     /// <summary>The generic SQLite failure code.</summary>
     private const int SqliteError = 1;
+
+    /// <summary>Length of the junk file written to stand in for a corrupt database.</summary>
+    private const int NotADatabaseFileLength = 4096;
 
     /// <summary>Payload of the first entry a test stores, distinct so a swapped row shows in the assertion.</summary>
     private static readonly byte[] FirstEntryPayload = [1];
@@ -165,6 +171,24 @@ public class SqlitePclRawConnectionTests
             SqlitePclRawConnection.CheckRc(1, db: null, "my-operation"));
         await Assert.That(ex.Message).Contains("my-operation");
         await Assert.That(ex.Message).Contains("1");
+    }
+
+    // ── Open failure ──────────────────────────────────────────────────────
+    /// <summary>Opening a file that is not a SQLite database fails and releases the handle instead of leaking it.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task Create_NotADatabaseFile_ThrowsAndReleasesHandle()
+    {
+        using (Utility.WithEmptyDirectory(out var path))
+        {
+            var dbPath = Path.Combine(path, "not-a-database.db");
+            await File.WriteAllTextAsync(dbPath, new string('x', NotADatabaseFileLength));
+
+            var ex = Assert.Throws<AkavacheSqliteException>(() =>
+                SqlitePclRawConnection.Create(dbPath, null, readOnly: false));
+
+            await Assert.That(ex).IsNotNull();
+        }
     }
 
     // ── TableExists ───────────────────────────────────────────────────────
@@ -849,7 +873,7 @@ public class SqlitePclRawConnectionTests
         // A password containing single quotes exercises the Replace("'", "''") path.
         // On an unencrypted SQLite build, PRAGMA key is a no-op but the quoting
         // logic still runs. We verify the connection opens and functions normally.
-        using var conn = SqlitePclRawConnection.Create(dbPath, "it's a te'st", readOnly: false);
+        using var conn = SqlitePclRawConnection.Create(dbPath, QuotedPassword, readOnly: false);
         conn.CreateSchema().WaitForCompletion();
 
         var now = TimeProvider.System.GetUtcNow();

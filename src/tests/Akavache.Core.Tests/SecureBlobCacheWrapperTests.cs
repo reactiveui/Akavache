@@ -271,8 +271,7 @@ public class SecureBlobCacheWrapperTests
     /// <summary>Creates a secure cache using the builder for testing.</summary>
     /// <returns>The secure cache.</returns>
     private static ISecureBlobCache CreateSecureCache() =>
-        CacheDatabase.CreateBuilder()
-            .WithApplicationName($"SecureWrapperTest_{Guid.NewGuid():N}")
+        CacheDatabase.CreateBuilder($"SecureWrapperTest_{Guid.NewGuid():N}")
             .WithSerializer<SystemJsonSerializer>()
             .WithInMemoryDefaults()
             .Build()
