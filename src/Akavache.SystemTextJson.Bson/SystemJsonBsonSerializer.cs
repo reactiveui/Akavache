@@ -252,7 +252,8 @@ public partial class SystemJsonBsonSerializer : ISerializer
     {
         try
         {
-            using BsonDataReader reader = new(ReadOnlyMemoryStreamCompat.OpenRead(bytes));
+            using var binaryReader = new BoundedBsonBinaryReader(ReadOnlyMemoryStreamCompat.OpenRead(bytes));
+            using BsonDataReader reader = new(binaryReader) { CloseInput = false };
 
             if (ForcedDateTimeKind.HasValue)
             {

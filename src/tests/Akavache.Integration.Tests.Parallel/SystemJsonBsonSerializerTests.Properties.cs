@@ -146,6 +146,34 @@ public partial class SystemJsonBsonSerializerTests
             }
         });
 
+    /// <summary>Rejects string and binary lengths that cannot fit in the remaining BSON data.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public Task BsonReadersShouldRejectOversizedElements() =>
+        Gen.Int[1, 512].SampleAsync(async static length =>
+        {
+            var systemJson = new SystemJsonBsonSerializer();
+            var newtonsoft = new NewtonsoftBsonSerializer();
+            var original = new string('a', length);
+            var text = systemJson.Serialize(original);
+            var binary = newtonsoft.Serialize(new byte[length]);
+
+            await Assert.That(systemJson.Deserialize<string>(text)).IsEqualTo(original);
+            await Assert.That(newtonsoft.Deserialize<string>(text)).IsEqualTo(original);
+            await Assert.That(newtonsoft.Deserialize<byte[]>(binary)?.Length).IsEqualTo(length);
+
+            var textLengthOffset = Array.IndexOf(text, (byte)0, BsonTypeOffset + 1) + 1;
+            var binaryLengthOffset = Array.IndexOf(binary, (byte)0, BsonTypeOffset + 1) + 1;
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(text.AsSpan(textLengthOffset), int.MaxValue);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(binary.AsSpan(binaryLengthOffset), int.MaxValue);
+
+            await Assert.That(systemJson.Deserialize<string>(text)).IsNull();
+            await Assert.That(systemJson.Deserialize<byte[]>(binary)).IsNull();
+            await Assert.That(newtonsoft.Deserialize<string>(text)).IsNull();
+            await Assert.That(newtonsoft.Deserialize<byte[]>(binary)).IsNull();
+        });
+
     /// <summary>Tick normalization preserves valid JSON and rounds down to millisecond precision.</summary>
     /// <returns>A task.</returns>
     [Test]
