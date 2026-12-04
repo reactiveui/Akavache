@@ -11,7 +11,7 @@ jobs:
     permissions:
       contents: write
       packages: write
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-release-unsigned.yml@442019eaf33aff981aa62c2b6808d454f14bf490 # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-release-unsigned.yml@6f34017cd156a1130d05dc6c23767632d2444bf9 # main
     with:
       solutionFile: Akavache.slnx
       installWorkloads: true
@@ -21,13 +21,13 @@ jobs:
       contents: write
       packages: write
     needs: release
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-publish-github-packages.yml@442019eaf33aff981aa62c2b6808d454f14bf490 # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-publish-github-packages.yml@6f34017cd156a1130d05dc6c23767632d2444bf9 # main
 
   create-release:
     permissions:
       contents: write
     needs: [release, publish-github-packages]
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@442019eaf33aff981aa62c2b6808d454f14bf490 # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@6f34017cd156a1130d05dc6c23767632d2444bf9 # main
     with:
       version: ${{ needs.release.outputs.semver2 }}
       artifactName: nuget-packages
