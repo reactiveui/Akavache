@@ -7,13 +7,13 @@
   <PropertyGroup>
     <SqlitePclRawVersion>3.0.5</SqlitePclRawVersion>
     <Sqlite3MultipleCiphersVersion>2.7.1</Sqlite3MultipleCiphersVersion>
-    <SplatVersion>22.0.1</SplatVersion>
-    <ReactiveUIVersion>28.0.0</ReactiveUIVersion>
-    <ReactiveUIPrimitivesVersion>10.2.3</ReactiveUIPrimitivesVersion>
-    <TUnitVersion>1.88.3</TUnitVersion>
+    <SplatVersion>22.1.1</SplatVersion>
+    <ReactiveUIVersion>28.1.0</ReactiveUIVersion>
+    <ReactiveUIPrimitivesVersion>10.4.1</ReactiveUIPrimitivesVersion>
+    <TUnitVersion>1.90.6</TUnitVersion>
     <!-- StyleSharp.Analyzers, PerformanceSharp.Analyzers and SecuritySharp.Analyzers ship from the
          same release pipeline and always share a version. -->
-    <RoslynCommonAnalyzersVersion>5.2.0</RoslynCommonAnalyzersVersion>
+    <RoslynCommonAnalyzersVersion>5.5.3</RoslynCommonAnalyzersVersion>
   </PropertyGroup>
   <Choose>
     <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
@@ -53,9 +53,7 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="CsCheck" Version="5.0.2" />
     <PackageVersion Include="TUnit" Version="$(TUnitVersion)" />
-    <PackageVersion Include="TUnit.Core" Version="$(TUnitVersion)" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <PackageVersion Include="Microsoft.Testing.Platform.MSBuild" Version="2.5.3" />
   </ItemGroup>
   <!-- Core library packages -->
   <ItemGroup>
@@ -64,7 +62,6 @@
     <PackageVersion Include="Splat.Builder" Version="$(SplatVersion)" />
     <PackageVersion Include="ReactiveUI.Primitives" Version="$(ReactiveUIPrimitivesVersion)" />
     <PackageVersion Include="ReactiveUI.Primitives.Reactive" Version="$(ReactiveUIPrimitivesVersion)" />
-    <PackageVersion Include="System.Reactive" Version="7.0.0" />
     <PackageVersion Include="SQLitePCLRaw.core" Version="$(SqlitePclRawVersion)" />
     <PackageVersion Include="SQLite3MC.PCLRaw.bundle" Version="$(Sqlite3MultipleCiphersVersion)" />
     <PackageVersion Include="System.Text.Json" Version="$(MicrosoftExtensionsVersion)" />
@@ -87,21 +84,18 @@
   </ItemGroup>
   <!-- Sample application packages -->
   <ItemGroup>
-    <PackageVersion Include="DynamicData" Version="9.5.0" />
+    <PackageVersion Include="ReactiveList" Version="7.0.0" />
     <PackageVersion Include="ReactiveUI.SourceGenerators" Version="7.2.0" />
     <PackageVersion Include="ReactiveUI.WPF" Version="$(ReactiveUIVersion)" />
-    <PackageVersion Include="ReactiveUI.WPF.Reactive" Version="$(ReactiveUIVersion)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="$(MicrosoftExtensionsVersion)" />
     <PackageVersion Include="ReactiveUI.Maui" Version="$(ReactiveUIVersion)" />
-    <PackageVersion Include="ReactiveUI.Maui.Reactive" Version="$(ReactiveUIVersion)" />
   </ItemGroup>
   <!-- MAUI-specific package -->
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' OR $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' OR $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst' OR $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
     <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-    <PackageVersion Include="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
   </ItemGroup>
   <!-- Windows-specific packages for MAUI -->
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
