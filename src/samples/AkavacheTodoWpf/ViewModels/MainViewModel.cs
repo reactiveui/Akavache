@@ -8,8 +8,7 @@ using System.Runtime.Versioning;
 using System.Windows;
 using AkavacheTodoWpf.Models;
 using AkavacheTodoWpf.Services;
-using DynamicData;
-using DynamicData.Binding;
+using ReactiveList.Collections;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 
@@ -164,7 +163,7 @@ public sealed partial class MainViewModel : ReactiveObject, IActivatableViewMode
     public ViewModelActivator Activator { get; }
 
     /// <summary>Gets the collection of todo items.</summary>
-    public ObservableCollection<TodoItemViewModel> Todos { get; }
+    public ReactiveList<TodoItemViewModel> Todos { get; }
 
     /// <summary>Gets the collection of notification messages.</summary>
     public ObservableCollection<string> Notifications { get; }
@@ -294,8 +293,7 @@ public sealed partial class MainViewModel : ReactiveObject, IActivatableViewMode
     private void TrackStatistics(MultipleDisposable disposables)
     {
         // Subscribe to individual todo property changes for statistics updates
-        _ = Todos.ToObservableChangeSet()
-            .ToCollection()
+        _ = Todos.CurrentItems
             .SelectMany(static x => x)
             .Where(static todoVm => todoVm.TodoItem is not null)
             .Select(static todoVm =>
