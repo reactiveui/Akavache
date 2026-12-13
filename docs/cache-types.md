@@ -83,7 +83,7 @@ var countries = await CacheDatabase.LocalMachine.GetObject<List<Country>>("count
 
 **Characteristics:**
 - ✅ Persistent across app restarts
-- ✅ Encrypted storage (AES-256)
+- ✅ Encrypted by the password-protected SQLite provider
 - ✅ Per-user isolation
 - ✅ Protected against casual inspection
 - ⚠️ Not protected against determined attackers with device access
@@ -97,6 +97,16 @@ var countries = await CacheDatabase.LocalMachine.GetObject<List<Country>>("count
 
 **Example:**
 ```csharp
+using Akavache.EncryptedSqlite3;
+
+var cachePassword = LoadCachePasswordFromSecureStorage();
+
+AppBuilder.CreateSplatBuilder()
+    .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
+        builder.WithApplicationName("MyApp")
+               .WithEncryptedSqliteProvider()
+               .WithSqliteDefaults(cachePassword));
+
 // Store sensitive data (automatically encrypted)
 await CacheDatabase.Secure.InsertObject("auth_token", authToken);
 await CacheDatabase.Secure.InsertObject("user_credentials", credentials);
@@ -107,17 +117,16 @@ var credentials = await CacheDatabase.Secure.GetObject<UserCredentials>("user_cr
 ```
 
 **Security Notes:**
-- Uses industry-standard AES-256 encryption
-- Keys are derived from device-specific information
+- Plain `Akavache.Sqlite3.WithSqliteDefaults()` leaves `Secure` unconfigured
+- The encrypted provider rejects null or empty passwords before opening a database file
+- The application supplies and protects the encryption password
 - Data is encrypted before writing to disk
 - Automatically decrypted when retrieved
 - **Not suitable** for highly sensitive data like credit card numbers
 
 **File Location:**
-- **Windows**: `%LocalAppData%\[AppName]\BlobCache\secret.db` (encrypted)
-- **macOS**: `~/Library/Caches/[AppName]/secret.db` (encrypted)
-- **iOS**: `Library/Caches/secret.db` (encrypted + iOS keychain integration)
-- **Android**: `{ApplicationData}/cache/secret.db` (encrypted)
+- The encrypted provider stores this cache as `Secure.db` under the configured Akavache cache directory
+- Platform credential storage can be used to protect the password, but Akavache does not manage that credential
 
 ## InMemory Cache
 
@@ -221,20 +230,9 @@ await CacheDatabase.InMemory.InsertObject("search_results", results, TimeSpan.Fr
 
 ### Platform-Specific Behavior
 
-#### iOS
-- Caches integrate with iOS security features
-- Secure cache uses iOS Keychain for key storage
-- Caches are backed up unless configured otherwise
-
-#### Android
-- Caches respect Android security model
-- Secure cache uses Android security features
-- Cache files are protected by app sandboxing
-
-#### Windows
-- Caches stored in user-specific directories
-- DPAPI integration for secure cache encryption
-- Supports multi-user scenarios
+- The encrypted provider uses the application-supplied password on every platform
+- Applications can obtain that password from facilities such as iOS Keychain, Android Keystore, or Windows credential storage
+- Platform sandboxing and backup policy supplement encryption but do not replace it
 
 ## Performance Characteristics
 
@@ -250,13 +248,15 @@ await CacheDatabase.InMemory.InsertObject("search_results", results, TimeSpan.Fr
 ### Custom Cache Instances
 ```csharp
 // Create custom cache instances for specific needs
+var cachePassword = LoadCachePasswordFromSecureStorage();
+
 AppBuilder.CreateSplatBuilder()
     .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
         builder.WithApplicationName("MyApp")
                .WithSqliteProvider()
                .WithUserAccount(new SqliteBlobCache("custom-user.db"))
                .WithLocalMachine(new SqliteBlobCache("custom-machine.db"))
-               .WithSecure(new EncryptedSqliteBlobCache("custom-secure.db", "password"))
+               .WithSecure(new EncryptedSqliteBlobCache("custom-secure.db", cachePassword))
                .WithInMemory(new InMemoryBlobCache()));
 ```
 

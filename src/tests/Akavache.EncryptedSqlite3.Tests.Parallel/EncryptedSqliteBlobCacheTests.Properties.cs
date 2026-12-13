@@ -42,15 +42,26 @@ public partial class EncryptedSqliteBlobCacheTests
             AssertNulRejectedAsync,
             iter: PasswordIterations);
 
-    /// <summary>Without a password, the low-level connection produces a plain SQLite file.</summary>
-    /// <param name="cancellationToken">The test cancellation token.</param>
+    /// <summary>An empty password is rejected before an encrypted cache file is opened.</summary>
     /// <returns>A task.</returns>
     [Test]
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public Task MissingPasswordShouldProduceAPlainDatabase(CancellationToken cancellationToken) =>
-        Gen.Bool.SampleAsync(
-            empty => AssertPlainFileAsync(empty, cancellationToken),
-            iter: PasswordIterations);
+    public async Task EmptyPasswordShouldBeRejectedBeforeOpen()
+    {
+        using var directory = Utility.WithEmptyDirectory(out var path);
+        var file = Path.Combine(path, "empty-password.db");
+
+        await Assert.That(() =>
+        {
+            using var cache = new EncryptedSqliteBlobCache(
+                file,
+                string.Empty,
+                new SystemJsonSerializer(),
+                ImmediateSequencer.Instance);
+        }).Throws<ArgumentException>();
+
+        await Assert.That(File.Exists(file)).IsFalse();
+    }
 
     /// <summary>Creates, opens and reads an encrypted database using the generated password.</summary>
     /// <param name="password">The generated password.</param>
@@ -89,25 +100,5 @@ public partial class EncryptedSqliteBlobCacheTests
             using var cache = new EncryptedSqliteBlobCache(file, $"{parts.First}\0{parts.Second}", new SystemJsonSerializer(), ImmediateSequencer.Instance);
         }).Throws<ArgumentException>();
         await Assert.That(File.Exists(file)).IsFalse();
-    }
-
-    /// <summary>Creates a file with no key and validates the standard SQLite header.</summary>
-    /// <param name="empty">Whether to pass an empty password rather than null.</param>
-    /// <param name="cancellationToken">The test cancellation token.</param>
-    /// <returns>A task.</returns>
-    private static async Task AssertPlainFileAsync(bool empty, CancellationToken cancellationToken)
-    {
-        using var directory = Utility.WithEmptyDirectory(out var path);
-        var file = Path.Combine(path, "plain.db");
-        using (var cache = new EncryptedSqliteBlobCache(
-            SqlitePclRawConnection.Create(file, empty ? string.Empty : null, readOnly: false),
-            new SystemJsonSerializer(),
-            ImmediateSequencer.Instance))
-        {
-            await Assert.That(await RecordingObserver<RxVoid>.RunAsync(cache.Insert("key", RoundTripPayload))).IsNull();
-        }
-
-        var bytes = await File.ReadAllBytesAsync(file, cancellationToken);
-        await Assert.That(bytes.AsSpan().StartsWith("SQLite format 3\0"u8)).IsTrue();
     }
 }

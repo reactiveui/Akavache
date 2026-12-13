@@ -130,8 +130,18 @@ public override bool FinishedLaunching(UIApplication application, NSDictionary l
 - **Storage limitations**: iOS may delete cache data when storage is low
 
 #### Security and Keychain Integration
+
+Akavache does not automatically store encryption keys in iOS Keychain. After adding `Akavache.EncryptedSqlite3`, load an application-managed password from Keychain, then pass that non-empty value to the encrypted provider:
+
 ```csharp
-// Secure cache automatically integrates with iOS Keychain
+var cachePassword = LoadPasswordFromKeychain();
+
+AppBuilder.CreateSplatBuilder()
+    .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
+        builder.WithApplicationName("MyiOSApp")
+               .WithEncryptedSqliteProvider()
+               .WithSqliteDefaults(cachePassword));
+
 await CacheDatabase.Secure.InsertObject("sensitive_data", secretData);
 ```
 
