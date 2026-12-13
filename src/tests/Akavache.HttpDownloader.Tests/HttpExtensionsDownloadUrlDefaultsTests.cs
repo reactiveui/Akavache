@@ -34,6 +34,9 @@ public class HttpExtensionsDownloadUrlDefaultsTests
     /// <summary>How far in the past the expiration-taking overloads are pointed, so the stored entry lapses at once.</summary>
     private const int LapsedMinutes = 1;
 
+    /// <summary>The expected number of requests when each identity fetches its own response.</summary>
+    private const int ExpectedAuthorizationRequestCount = 2;
+
     /// <summary>The <see cref="Uri"/> form of <see cref="SampleUrl"/>.</summary>
     private static readonly Uri SampleUri = new(SampleUrl);
 
@@ -81,7 +84,7 @@ public class HttpExtensionsDownloadUrlDefaultsTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(requests.Count).IsEqualTo(2);
+            await Assert.That(requests.Count).IsEqualTo(ExpectedAuthorizationRequestCount);
             await Assert.That(requests[0].Headers).IsSameReferenceAs(firstIdentity);
             await Assert.That(requests[1].Headers).IsSameReferenceAs(secondIdentity);
             await Assert.That(firstResponse).IsEquivalentTo(requests[0].ResponsePayload);

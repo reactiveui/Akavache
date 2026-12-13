@@ -100,10 +100,7 @@ internal static class DownloadOverloadAssertions
         }
     }
 
-    /// <summary>
-    /// Runs a request variant twice and asserts both calls fetch while neither reads nor writes the
-    /// URL-only cache entry.
-    /// </summary>
+    /// <summary>Asserts that both calls fetch and neither reads nor writes the URL-only cache entry.</summary>
     /// <param name="download">Invokes the overload under test against the supplied cache and service.</param>
     /// <param name="unexpectedKey">The URL-only cache key that must remain absent.</param>
     /// <param name="expectedUri">The URI each fetch is expected to be made against.</param>
