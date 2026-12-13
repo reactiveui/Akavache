@@ -114,8 +114,17 @@ var apiData = await CacheDatabase.LocalMachine.DownloadUrl(
 
 Real-world APIs often require authentication tokens or custom headers:
 
+URL-only overloads intentionally do not cache requests with caller-supplied headers or non-GET
+methods, because one URL can represent multiple users or response variants. To cache an
+authenticated response, supply an explicit key partitioned by a non-secret user or tenant
+identifier and every representation variant. Never put bearer tokens, cookies, or API keys in the
+cache key.
+
 ```csharp
 using System.Reactive.Linq;
+
+// Partition the cache by a stable, non-secret identity and API representation.
+var profileCacheKey = $"user_{userId}_profile_v2";
 
 // Prepare headers for authenticated API calls
 var headers = new Dictionary<string, string>
@@ -125,11 +134,12 @@ var headers = new Dictionary<string, string>
     ["User-Agent"] = "MyApp/1.2.0"
 };
 
-// Download with custom headers - perfect for authenticated APIs
+// The explicit identity-partitioned key makes authenticated caching safe.
 var userData = await CacheDatabase.LocalMachine.DownloadUrl(
-    "https://api.example.com/user/profile",
-    HttpMethod.Get,
-    headers,
+    key: profileCacheKey,
+    url: "https://api.example.com/user/profile",
+    method: HttpMethod.Get,
+    headers: headers,
     fetchAlways: false, // Use cache if available
     absoluteExpiration: DateTimeOffset.Now.AddMinutes(30));
 ```
@@ -324,7 +334,9 @@ Akavache gives you two powerful ways to handle asynchronous operations. Knowing 
 ### Cache Key Strategy
 
 * Use descriptive, consistent cache keys.
-* Include user context when needed: `$"user_{userId}_profile"`
+* Partition authenticated entries with a stable, non-secret user or tenant identifier: `$"user_{userId}_profile"`.
+* Include every method and representation variant that can change the response.
+* Never include credentials such as bearer tokens, cookies, or API keys in cache keys.
 * Consider data versioning: `$"api_v2_users_{userId}"`
 
 ### Error Handling

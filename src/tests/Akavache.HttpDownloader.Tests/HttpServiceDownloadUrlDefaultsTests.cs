@@ -43,41 +43,41 @@ public class HttpServiceDownloadUrlDefaultsTests
     /// <summary>The <see cref="Uri"/> form of <see cref="SampleUrl"/>.</summary>
     private static readonly Uri SampleUri = new(SampleUrl);
 
-    /// <summary>Headers a caller supplies, to show the caller's own collection is what reaches the request.</summary>
-    private static readonly KeyValuePair<string, string>[] SampleHeaders = [new("X-Akavache-Test", "forwarded")];
+    /// <summary>An identity-bearing header collection whose value must never select a shared URL-only cache entry.</summary>
+    private static readonly KeyValuePair<string, string>[] SampleHeaders = [new("Authorization", "Bearer test-token")];
 
-    /// <summary>A method-only download sends no headers, and the cache serves the repeat because it did not force a fetch.</summary>
+    /// <summary>A method-only non-GET download sends no headers and never uses the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
-    public Task DownloadUrlStringWithMethodShouldSendNoHeadersAndServeRepeatFromCache() =>
-        DownloadOverloadAssertions.AssertRepeatServedFromCache(
+    public Task DownloadUrlStringWithMethodShouldSendNoHeadersAndNotCache() =>
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
             static (cache, service) => service.DownloadUrl(cache, SampleUrl, HttpMethod.Post),
-            expectedKey: SampleUrl,
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Post,
             expectedHeaders: null);
 
-    /// <summary>A download given headers sends them, and the cache serves the repeat because it did not force a fetch.</summary>
+    /// <summary>A download given headers sends them and never uses the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
-    public Task DownloadUrlStringWithHeadersShouldSendThemAndServeRepeatFromCache() =>
-        DownloadOverloadAssertions.AssertRepeatServedFromCache(
-            static (cache, service) => service.DownloadUrl(cache, SampleUrl, HttpMethod.Post, SampleHeaders),
-            expectedKey: SampleUrl,
+    public Task DownloadUrlStringWithHeadersShouldSendThemAndNotCache() =>
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
+            static (cache, service) => service.DownloadUrl(cache, SampleUrl, HttpMethod.Get, SampleHeaders),
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
-            expectedMethod: HttpMethod.Post,
+            expectedMethod: HttpMethod.Get,
             expectedHeaders: SampleHeaders);
 
-    /// <summary>A download told to always fetch bypasses the cached entry on every call and stores the fresh response without an expiration.</summary>
+    /// <summary>A non-GET download told to always fetch never reads or writes the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
     public Task DownloadUrlStringWithFetchAlwaysShouldRefetchOnEveryCall() =>
-        DownloadOverloadAssertions.AssertEveryCallIssuesRequest(
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
             static (cache, service) => service.DownloadUrl(cache, SampleUrl, HttpMethod.Put, SampleHeaders, true),
-            expectedKey: SampleUrl,
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Put,
             expectedHeaders: SampleHeaders);
@@ -94,38 +94,38 @@ public class HttpServiceDownloadUrlDefaultsTests
             expectedMethod: HttpMethod.Get,
             expectedHeaders: null);
 
-    /// <summary>A method-only URI download sends no headers, and the cache serves the repeat because it did not force a fetch.</summary>
+    /// <summary>A method-only non-GET URI download sends no headers and never uses the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
-    public Task DownloadUrlUriWithMethodShouldSendNoHeadersAndServeRepeatFromCache() =>
-        DownloadOverloadAssertions.AssertRepeatServedFromCache(
+    public Task DownloadUrlUriWithMethodShouldSendNoHeadersAndNotCache() =>
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
             static (cache, service) => service.DownloadUrl(cache, SampleUri, HttpMethod.Post),
-            expectedKey: SampleUrl,
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Post,
             expectedHeaders: null);
 
-    /// <summary>A URI download given headers sends them, and the cache serves the repeat because it did not force a fetch.</summary>
+    /// <summary>A URI download given headers sends them and never uses the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
-    public Task DownloadUrlUriWithHeadersShouldSendThemAndServeRepeatFromCache() =>
-        DownloadOverloadAssertions.AssertRepeatServedFromCache(
-            static (cache, service) => service.DownloadUrl(cache, SampleUri, HttpMethod.Post, SampleHeaders),
-            expectedKey: SampleUrl,
+    public Task DownloadUrlUriWithHeadersShouldSendThemAndNotCache() =>
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
+            static (cache, service) => service.DownloadUrl(cache, SampleUri, HttpMethod.Get, SampleHeaders),
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
-            expectedMethod: HttpMethod.Post,
+            expectedMethod: HttpMethod.Get,
             expectedHeaders: SampleHeaders);
 
-    /// <summary>A URI download told to always fetch bypasses the cached entry on every call and stores the fresh response without an expiration.</summary>
+    /// <summary>A non-GET URI download told to always fetch never reads or writes the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
     public Task DownloadUrlUriWithFetchAlwaysShouldRefetchOnEveryCall() =>
-        DownloadOverloadAssertions.AssertEveryCallIssuesRequest(
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
             static (cache, service) => service.DownloadUrl(cache, SampleUri, HttpMethod.Put, SampleHeaders, true),
-            expectedKey: SampleUrl,
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Put,
             expectedHeaders: SampleHeaders);
@@ -246,14 +246,14 @@ public class HttpServiceDownloadUrlDefaultsTests
         }
     }
 
-    /// <summary>The fullest string overload forwards the method, headers, fetch flag and expiration it was given.</summary>
+    /// <summary>The fullest URL-only string overload forwards its request variant without caching it.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
     public Task DownloadUrlStringWithEveryArgumentShouldForwardThemAll() =>
-        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
             static (cache, service) => service.DownloadUrl(cache, SampleUrl, HttpMethod.Post, SampleHeaders, false, LapsedMoment()),
-            expectedKey: SampleUrl,
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Post,
             expectedHeaders: SampleHeaders);

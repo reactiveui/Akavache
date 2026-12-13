@@ -13,22 +13,26 @@ namespace Akavache;
 #endif
 
 /// <summary>Represents a service that provides HTTP functionality for downloading and caching web resources.</summary>
+/// <remarks>
+/// Overloads without an explicit cache key cache only headerless GET requests. Callers caching any
+/// method or header variant must provide a non-secret key that partitions identities and representations.
+/// </remarks>
 public interface IHttpService
 {
-    /// <summary>Downloads data from a URL and caches it, using the URL as the cache key.</summary>
+    /// <summary>Downloads data from a URL; only a headerless GET uses the URL cache key.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     /// <param name="url">The URL to download from.</param>
     /// <returns>An observable that emits the downloaded byte data.</returns>
     IObservable<byte[]> DownloadUrl(IBlobCache blobCache, string url);
 
-    /// <summary>Downloads data from a URL and caches it, using the URL as the cache key.</summary>
+    /// <summary>Downloads data from a URL; only a headerless GET uses the URL cache key.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     /// <param name="url">The URL to download from.</param>
     /// <param name="method">The HTTP method to use for the request.</param>
     /// <returns>An observable that emits the downloaded byte data.</returns>
     IObservable<byte[]> DownloadUrl(IBlobCache blobCache, string url, HttpMethod? method);
 
-    /// <summary>Downloads data from a URL and caches it, using the URL as the cache key.</summary>
+    /// <summary>Downloads data from a URL; requests with supplied headers are not cached.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     /// <param name="url">The URL to download from.</param>
     /// <param name="method">The HTTP method to use for the request.</param>
@@ -36,7 +40,7 @@ public interface IHttpService
     /// <returns>An observable that emits the downloaded byte data.</returns>
     IObservable<byte[]> DownloadUrl(IBlobCache blobCache, string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers);
 
-    /// <summary>Downloads data from a URL and caches it, using the URL as the cache key.</summary>
+    /// <summary>Downloads data from a URL; only a headerless GET uses the URL cache key.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     /// <param name="url">The URL to download from.</param>
     /// <param name="method">The HTTP method to use for the request.</param>
@@ -45,7 +49,7 @@ public interface IHttpService
     /// <returns>An observable that emits the downloaded byte data.</returns>
     IObservable<byte[]> DownloadUrl(IBlobCache blobCache, string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways);
 
-    /// <summary>Downloads data from a URL and caches it, using the URL as the cache key.</summary>
+    /// <summary>Downloads data from a URL; only a headerless GET uses the URL cache key.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     /// <param name="url">The URL to download from.</param>
     /// <param name="method">The HTTP method to use for the request.</param>
@@ -62,20 +66,20 @@ public interface IHttpService
     /// <returns>An observable that emits the downloaded bytes.</returns>
     IObservable<byte[]> DownloadUrl(IBlobCache blobCache, string url, bool fetchAlways);
 
-    /// <summary>Downloads data from a URL and caches it, using the URL as the cache key.</summary>
+    /// <summary>Downloads data from a URL; only a headerless GET uses the URL cache key.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     /// <param name="url">The URL to download from.</param>
     /// <returns>An observable that emits the downloaded byte data.</returns>
     IObservable<byte[]> DownloadUrl(IBlobCache blobCache, Uri url);
 
-    /// <summary>Downloads data from a URL and caches it, using the URL as the cache key.</summary>
+    /// <summary>Downloads data from a URL; only a headerless GET uses the URL cache key.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     /// <param name="url">The URL to download from.</param>
     /// <param name="method">The HTTP method to use for the request.</param>
     /// <returns>An observable that emits the downloaded byte data.</returns>
     IObservable<byte[]> DownloadUrl(IBlobCache blobCache, Uri url, HttpMethod? method);
 
-    /// <summary>Downloads data from a URL and caches it, using the URL as the cache key.</summary>
+    /// <summary>Downloads data from a URL; requests with supplied headers are not cached.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     /// <param name="url">The URL to download from.</param>
     /// <param name="method">The HTTP method to use for the request.</param>
@@ -83,7 +87,7 @@ public interface IHttpService
     /// <returns>An observable that emits the downloaded byte data.</returns>
     IObservable<byte[]> DownloadUrl(IBlobCache blobCache, Uri url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers);
 
-    /// <summary>Downloads data from a URL and caches it, using the URL as the cache key.</summary>
+    /// <summary>Downloads data from a URL; only a headerless GET uses the URL cache key.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     /// <param name="url">The URL to download from.</param>
     /// <param name="method">The HTTP method to use for the request.</param>
@@ -92,7 +96,7 @@ public interface IHttpService
     /// <returns>An observable that emits the downloaded byte data.</returns>
     IObservable<byte[]> DownloadUrl(IBlobCache blobCache, Uri url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways);
 
-    /// <summary>Downloads data from a URL and caches it, using the URL as the cache key.</summary>
+    /// <summary>Downloads data from a URL; only a headerless GET uses the URL cache key.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     /// <param name="url">The URL to download from.</param>
     /// <param name="method">The HTTP method to use for the request.</param>

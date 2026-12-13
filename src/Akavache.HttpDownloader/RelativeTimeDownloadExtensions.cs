@@ -17,13 +17,14 @@ namespace Akavache;
 /// <summary>
 /// Provides extension methods for downloading data from URLs with expiration based on relative time intervals from the current time.
 /// </summary>
+/// <remarks>URL-only overloads cache only headerless GET requests; other request variants are fetched directly.</remarks>
 public static class RelativeTimeDownloadExtensions
 {
     /// <summary>Extension members for <c>IBlobCache</c>.</summary>
     /// <param name="blobCache">The blob cache to store the downloaded data.</param>
     extension(IBlobCache blobCache)
     {
-        /// <summary>Downloads data from the specified URL if it is not already in the cache, with expiration based on a relative time span.</summary>
+        /// <summary>Downloads data from the URL; only a headerless GET uses the URL cache.</summary>
         /// <param name="url">The URL to download if not already in the cache.</param>
         /// <param name="httpMethod">The HTTP method to use for the request.</param>
         /// <param name="expiration">A time span that will be added to the current time to determine expiration.</param>
@@ -32,7 +33,7 @@ public static class RelativeTimeDownloadExtensions
         public IObservable<byte[]> DownloadUrl(string url, HttpMethod httpMethod, TimeSpan expiration) =>
             DownloadStringUrl(blobCache, url, httpMethod, expiration, (IEnumerable<KeyValuePair<string, string>>?)null, false);
 
-        /// <summary>Downloads data from the specified URL if it is not already in the cache, with expiration based on a relative time span.</summary>
+        /// <summary>Downloads data from the URL; requests with supplied headers are not cached.</summary>
         /// <param name="url">The URL to download if not already in the cache.</param>
         /// <param name="httpMethod">The HTTP method to use for the request.</param>
         /// <param name="expiration">A time span that will be added to the current time to determine expiration.</param>
@@ -42,7 +43,7 @@ public static class RelativeTimeDownloadExtensions
         public IObservable<byte[]> DownloadUrl(string url, HttpMethod httpMethod, TimeSpan expiration, IEnumerable<KeyValuePair<string, string>>? headers) =>
             DownloadStringUrl(blobCache, url, httpMethod, expiration, headers, false);
 
-        /// <summary>Downloads data from the specified URL if it is not already in the cache, with expiration based on a relative time span.</summary>
+        /// <summary>Downloads data from the URL; only a headerless GET uses the URL cache.</summary>
         /// <param name="url">The URL to download if not already in the cache.</param>
         /// <param name="httpMethod">The HTTP method to use for the request.</param>
         /// <param name="expiration">A time span that will be added to the current time to determine expiration.</param>
@@ -53,7 +54,7 @@ public static class RelativeTimeDownloadExtensions
         public IObservable<byte[]> DownloadUrl(string url, HttpMethod httpMethod, TimeSpan expiration, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways) =>
             DownloadStringUrl(blobCache, url, httpMethod, expiration, headers, fetchAlways);
 
-        /// <summary>Downloads data from the specified URL if it is not already in the cache, with expiration based on a relative time span.</summary>
+        /// <summary>Downloads data from the URL; only a headerless GET uses the URL cache.</summary>
         /// <param name="url">The URL to download if not already in the cache.</param>
         /// <param name="httpMethod">The HTTP method to use for the request.</param>
         /// <param name="expiration">A time span that will be added to the current time to determine expiration.</param>
@@ -62,7 +63,7 @@ public static class RelativeTimeDownloadExtensions
         public IObservable<byte[]> DownloadUrl(Uri url, HttpMethod httpMethod, TimeSpan expiration) =>
             blobCache.DownloadUrl(url, httpMethod, expiration, (IEnumerable<KeyValuePair<string, string>>?)null, false);
 
-        /// <summary>Downloads data from the specified URL if it is not already in the cache, with expiration based on a relative time span.</summary>
+        /// <summary>Downloads data from the URL; requests with supplied headers are not cached.</summary>
         /// <param name="url">The URL to download if not already in the cache.</param>
         /// <param name="httpMethod">The HTTP method to use for the request.</param>
         /// <param name="expiration">A time span that will be added to the current time to determine expiration.</param>
@@ -72,7 +73,7 @@ public static class RelativeTimeDownloadExtensions
         public IObservable<byte[]> DownloadUrl(Uri url, HttpMethod httpMethod, TimeSpan expiration, IEnumerable<KeyValuePair<string, string>>? headers) =>
             blobCache.DownloadUrl(url, httpMethod, expiration, headers, false);
 
-        /// <summary>Downloads data from the specified URL if it is not already in the cache, with expiration based on a relative time span.</summary>
+        /// <summary>Downloads data from the URL; only a headerless GET uses the URL cache.</summary>
         /// <param name="url">The URL to download if not already in the cache.</param>
         /// <param name="httpMethod">The HTTP method to use for the request.</param>
         /// <param name="expiration">A time span that will be added to the current time to determine expiration.</param>

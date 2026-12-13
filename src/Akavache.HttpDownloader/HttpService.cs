@@ -104,6 +104,14 @@ public class HttpService : IHttpService, IDisposable
     public IObservable<byte[]> DownloadUrl(IBlobCache blobCache, Uri url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways, DateTimeOffset? absoluteExpiration)
     {
         ArgumentExceptionHelper.ThrowIfNull(url);
+        ArgumentExceptionHelper.ThrowIfNull(blobCache);
+
+        method ??= HttpMethod.Get;
+        if (MustBypassUrlCache(method, headers))
+        {
+            return DownloadWithoutCaching(url, method, headers, absoluteExpiration);
+        }
+
         return blobCache.DownloadUrl(url.ToString(), url, method, headers, fetchAlways, absoluteExpiration);
     }
 
@@ -326,23 +334,59 @@ public class HttpService : IHttpService, IDisposable
         HttpClient.Dispose();
     }
 
-    /// <summary>Downloads a string URL under the URL itself as the cache key.</summary>
+    /// <summary>Downloads a string URL through the URL-only request-variant policy.</summary>
     /// <param name="blobCache">The cache to download into.</param>
     /// <param name="url">The URL to download.</param>
     /// <param name="method">The HTTP method to use for the request.</param>
     /// <param name="headers">An optional collection containing HTTP request headers.</param>
     /// <param name="fetchAlways">Whether to bypass the cache and always fetch.</param>
-    /// <param name="absoluteExpiration">An optional expiration date for the cached data.</param>
+    /// <param name="absoluteExpiration">An optional expiration for a cacheable GET or HTTP error details.</param>
     /// <returns>An observable that emits the downloaded bytes.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<byte[]> DownloadStringUrl(
+    internal IObservable<byte[]> DownloadStringUrl(
         IBlobCache blobCache,
         string url,
         HttpMethod? method,
         IEnumerable<KeyValuePair<string, string>>? headers,
         bool fetchAlways,
-        DateTimeOffset? absoluteExpiration) =>
-        blobCache.DownloadUrlFromString(url, url, method, headers, fetchAlways, absoluteExpiration);
+        DateTimeOffset? absoluteExpiration)
+    {
+        ArgumentExceptionHelper.ThrowIfNull(blobCache);
+        ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
+
+        method ??= HttpMethod.Get;
+        if (MustBypassUrlCache(method, headers))
+        {
+            return DownloadWithoutCaching(new Uri(url), method, headers, absoluteExpiration);
+        }
+
+        return blobCache.DownloadUrlFromString(url, url, method, headers, fetchAlways, absoluteExpiration);
+    }
+
+    /// <summary>Determines whether a request variant is unsafe to store under a URL-only key.</summary>
+    /// <param name="method">The effective HTTP method.</param>
+    /// <param name="headers">The caller-supplied HTTP request headers.</param>
+    /// <returns><see langword="true"/> when the request must bypass the URL-only cache.</returns>
+    internal static bool MustBypassUrlCache(HttpMethod method, IEnumerable<KeyValuePair<string, string>>? headers) =>
+        !HttpMethod.Get.Equals(method) || headers is not null;
+
+    /// <summary>Downloads a request variant without consulting or populating the shared URL cache.</summary>
+    /// <param name="url">The URL to download.</param>
+    /// <param name="method">The HTTP method to use for the request.</param>
+    /// <param name="headers">The caller-supplied HTTP request headers.</param>
+    /// <param name="absoluteExpiration">An optional expiration included in HTTP error details.</param>
+    /// <returns>An observable that emits the downloaded bytes.</returns>
+    internal IObservable<byte[]> DownloadWithoutCaching(
+        Uri url,
+        HttpMethod method,
+        IEnumerable<KeyValuePair<string, string>>? headers,
+        DateTimeOffset? absoluteExpiration)
+    {
+        var download = MakeWebRequest(url, method, headers).SelectMany(x => ProcessWebResponse(x, url, absoluteExpiration));
+        var conn = download.Multicast(new AsyncSignal<byte[]>());
+        _ = conn.Connect();
+        return conn;
+    }
 
     /// <summary>Downloads a string URL under an explicit cache key.</summary>
     /// <param name="blobCache">The cache to download into.</param>
