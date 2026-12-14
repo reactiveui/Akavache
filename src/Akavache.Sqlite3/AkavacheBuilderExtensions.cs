@@ -45,12 +45,12 @@ public static class AkavacheBuilderExtensions
         }
 
         /// <summary>Configures default SQLite-based caches for non-sensitive persistent data and an in-memory cache.</summary>
+        /// <returns>The builder instance for fluent configuration.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when <c>builder.Serializer is null</c>.</exception>
         /// <remarks>
         /// The secure cache remains unchanged because this provider does not encrypt data at rest.
         /// Configure an <see cref="ISecureBlobCache"/> explicitly or use the encrypted SQLite provider.
         /// </remarks>
-        /// <returns>The builder instance for fluent configuration.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when <c>builder.Serializer is null</c>.</exception>
         public IAkavacheBuilder WithSqliteDefaults()
         {
             ArgumentExceptionHelper.ThrowIfNull(builder);
