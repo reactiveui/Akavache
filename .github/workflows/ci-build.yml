@@ -16,7 +16,7 @@ jobs:
       actions: write # delete the per-OS coverage artifacts after the merge
       pull-requests: write # post the Snyk summary comment
       security-events: write # upload the CodeQL results
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@4b5af57ac98bd6a2fdcd6ee3dda834ebf1e6cf9f # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@17432d27e096b8937283298433effa977470ec1a # fix/snyk-stop-per-pr-projects
     with:
       configuration: Release
       productNamespacePrefix: Akavache
