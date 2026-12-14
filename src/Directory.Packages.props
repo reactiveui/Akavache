@@ -18,13 +18,13 @@
   <Choose>
     <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
       <PropertyGroup>
-        <MicrosoftExtensionsVersion>11.0.0</MicrosoftExtensionsVersion>
+        <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
         <MauiVersion>11.0.10</MauiVersion>
       </PropertyGroup>
     </When>
     <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))">
       <PropertyGroup>
-        <MicrosoftExtensionsVersion>10.0.15</MicrosoftExtensionsVersion>
+        <MicrosoftExtensionsVersion>10.0.16</MicrosoftExtensionsVersion>
         <MauiVersion>10.0.130</MauiVersion>
       </PropertyGroup>
     </When>
@@ -32,7 +32,7 @@
       <!-- .NET Framework: ReactiveUI.Primitives 10.2 brings System.Threading.Channels 11.0.0, which needs
            Microsoft.Bcl.AsyncInterfaces 11.0.0, so these targets cannot stay on 10.0.x. -->
       <PropertyGroup>
-        <MicrosoftExtensionsVersion>11.0.0</MicrosoftExtensionsVersion>
+        <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
       </PropertyGroup>
     </Otherwise>
   </Choose>
