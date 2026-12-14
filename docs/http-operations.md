@@ -120,6 +120,12 @@ authenticated response, supply an explicit key partitioned by a non-secret user 
 identifier and every representation variant. Never put bearer tokens, cookies, or API keys in the
 cache key.
 
+Credentials set on the `HttpClient` itself, such as default headers or cookies, are not detected.
+Use an explicit key for those requests too.
+
+> **Upgrading:** earlier versions cached requests with headers under the URL alone. Those entries
+> remain and a later GET without headers can return them. Invalidate them after upgrading.
+
 ```csharp
 using System.Reactive.Linq;
 
