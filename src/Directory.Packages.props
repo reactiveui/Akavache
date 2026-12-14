@@ -84,7 +84,7 @@
   </ItemGroup>
   <!-- Sample application packages -->
   <ItemGroup>
-    <PackageVersion Include="ReactiveList" Version="7.0.0" />
+    <PackageVersion Include="ReactiveList" Version="7.0.1" />
     <PackageVersion Include="ReactiveUI.SourceGenerators" Version="7.2.0" />
     <PackageVersion Include="ReactiveUI.WPF" Version="$(ReactiveUIVersion)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
