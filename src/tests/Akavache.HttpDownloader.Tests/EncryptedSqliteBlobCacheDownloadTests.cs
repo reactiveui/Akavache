@@ -14,7 +14,7 @@ namespace Akavache.Tests;
 public class EncryptedSqliteBlobCacheDownloadTests : BlobCacheDownloadTestsBase
 {
     /// <summary>A placeholder credential used only by this test class.</summary>
-    private const string PlaceholderPassword = "test-password";
+    private static readonly string PlaceholderPassword = Utility.CreateRandomSecret();
 
     /// <inheritdoc/>
     protected override IBlobCache CreateBlobCache(string path, ISerializer serializer)

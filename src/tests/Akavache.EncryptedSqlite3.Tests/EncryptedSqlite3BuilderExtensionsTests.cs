@@ -16,14 +16,14 @@ namespace Akavache.Tests;
 [Category("Akavache")]
 public class EncryptedSqlite3BuilderExtensionsTests
 {
-    /// <summary>Password supplied to argument-validation tests, where the value never reaches a database.</summary>
-    private const string PlaceholderPassword = "password";
-
-    /// <summary>Password used when a test actually opens an encrypted database file.</summary>
-    private const string DatabasePassword = "test_password";
-
     /// <summary>Name of the user-account cache created through the encrypted builder extensions.</summary>
     private const string UserAccountCacheName = "UserAccount";
+
+    /// <summary>Password supplied to argument-validation tests, where the value never reaches a database.</summary>
+    private static readonly string PlaceholderPassword = Utility.CreateRandomSecret();
+
+    /// <summary>Password used when a test actually opens an encrypted database file.</summary>
+    private static readonly string DatabasePassword = Utility.CreateRandomSecret();
 
     /// <summary>Tests WithEncryptedSqliteProvider() throws on null builder.</summary>
     /// <returns>A task.</returns>

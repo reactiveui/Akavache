@@ -20,9 +20,6 @@ namespace Akavache.Tests;
 [Category("Akavache")]
 public class EncryptedSqliteOperationQueueCoverageTests
 {
-    /// <summary>The password used for the encrypted test database.</summary>
-    private const string TestPassword = "test-password";
-
     /// <summary>Result of the placeholder operation body used purely to probe enqueue behaviour.</summary>
     private const int ProbeOperationResult = 42;
 
@@ -46,6 +43,9 @@ public class EncryptedSqliteOperationQueueCoverageTests
 
     /// <summary>Batch index the replay test resumes from, leaving the earlier operations untouched.</summary>
     private const int ReplayStartIndex = 2;
+
+    /// <summary>The password used for the encrypted test database.</summary>
+    private static readonly string TestPassword = Utility.CreateRandomSecret();
 
     /// <summary>Payload of the entry written through the single-operation fast path.</summary>
     private static readonly byte[] SingleOpPayload = [99];

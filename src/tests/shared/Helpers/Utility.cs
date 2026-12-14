@@ -17,6 +17,9 @@ internal static class Utility
     /// <summary>How many times the directory delete itself is retried once its contents are gone.</summary>
     private const int DirectoryDeleteRetries = 2;
 
+    /// <summary>Number of random bytes behind a generated test secret.</summary>
+    private const int SecretByteCount = 16;
+
     /// <summary>Base pause between delete retries, in milliseconds; doubled on each successive attempt.</summary>
     private const int DeleteRetryBaseDelayMilliseconds = 250;
 
@@ -111,6 +114,12 @@ internal static class Utility
         directoryPath = di.FullName;
         return Scope.Create(directoryPath, DeleteDirectory);
     }
+
+    /// <summary>Generates a fresh random secret for use as a throw-away test password.</summary>
+    /// <returns>A random hexadecimal string.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static string CreateRandomSecret() =>
+        Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(SecretByteCount));
 
     /// <summary>Clears the read-only attribute so an entry can be deleted.</summary>
     /// <param name="path">The file or directory path.</param>
