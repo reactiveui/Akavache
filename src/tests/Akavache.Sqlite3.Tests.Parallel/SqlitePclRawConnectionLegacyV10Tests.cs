@@ -277,14 +277,14 @@ public class SqlitePclRawConnectionLegacyV10Tests
 
     /// <summary>Inserts a row into the legacy V10 CacheElement table using a direct SQLite connection.</summary>
     /// <param name="dbPath">The database file path.</param>
-    /// <param name="key">The cache key.</param>
+    /// <param name="entryName">The cache key.</param>
     /// <param name="typeName">The type name, or null.</param>
     /// <param name="value">The value blob, or null.</param>
     /// <param name="expiration">The expiration ticks (0 = never expires).</param>
     /// <param name="createdAt">The creation ticks.</param>
     private static void InsertLegacyV10Row(
         string dbPath,
-        string key,
+        string entryName,
         string? typeName,
         byte[]? value,
         long expiration,
@@ -302,7 +302,7 @@ public class SqlitePclRawConnectionLegacyV10Tests
             _ = raw.sqlite3_prepare_v2(db, sql, out var stmt);
             try
             {
-                _ = raw.sqlite3_bind_text(stmt, KeyParameterIndex, key);
+                _ = raw.sqlite3_bind_text(stmt, KeyParameterIndex, entryName);
                 if (typeName is null)
                 {
                     _ = raw.sqlite3_bind_null(stmt, TypeNameParameterIndex);

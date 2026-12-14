@@ -13,9 +13,6 @@ namespace Akavache.Tests;
 [Category("Akavache")]
 public class EncryptedSqliteBlobCacheDirectTests
 {
-    /// <summary>The password used for the encrypted test database.</summary>
-    private const string TestPassword = "test_password_123";
-
     /// <summary>A key that is never written, used to drive the cache-miss paths.</summary>
     private const string MissingKey = "missing";
 
@@ -24,6 +21,9 @@ public class EncryptedSqliteBlobCacheDirectTests
 
     /// <summary>How far in the past an entry's expiry is set so that <c>Vacuum</c> must reap it.</summary>
     private const int ExpiredEntryAgeSeconds = -10;
+
+    /// <summary>The password used for the encrypted test database.</summary>
+    private static readonly string TestPassword = Utility.CreateRandomSecret();
 
     /// <summary>Payload written under the second seeded key, chosen to differ from the first.</summary>
     private static readonly byte[] SecondEntryPayload = [2];

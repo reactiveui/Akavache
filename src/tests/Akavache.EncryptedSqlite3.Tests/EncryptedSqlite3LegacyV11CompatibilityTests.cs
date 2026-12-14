@@ -45,18 +45,18 @@ public class EncryptedSqlite3LegacyV11CompatibilityTests
     {
         using var dir = Utility.WithEmptyDirectory(out var tempDir);
         var path = Path.Combine(tempDir, "v11.db");
-        const string password = "v11-back-compat";
-        const string key = "legacy-key";
+        var password = Utility.CreateRandomSecret();
+        const string entryName = "legacy-key";
         byte[] payload = [11, 22, 33, 44, 55];
 
-        SeedSqlCipher4Database(path, password, key, payload);
+        SeedSqlCipher4Database(path, password, entryName, payload);
 
         // First open: the modern-cipher fast path fails with SQLITE_NOTADB, the
         // SQLCipher-4 fallback succeeds, and the file is rekeyed forward in place.
         SystemJsonSerializer serializer = new();
         using (EncryptedSqliteBlobCache cache = new(path, password, serializer, ImmediateSequencer.Instance))
         {
-            var fetched = cache.Get(key).WaitForValue();
+            var fetched = cache.Get(entryName).WaitForValue();
             await Assert.That(fetched).IsEquivalentTo(payload);
         }
 
@@ -66,7 +66,7 @@ public class EncryptedSqlite3LegacyV11CompatibilityTests
 
         // And the public API still works after the rekey.
         using EncryptedSqliteBlobCache rekeyedCache = new(path, password, serializer, ImmediateSequencer.Instance);
-        var rekeyedFetch = rekeyedCache.Get(key).WaitForValue();
+        var rekeyedFetch = rekeyedCache.Get(entryName).WaitForValue();
         await Assert.That(rekeyedFetch).IsEquivalentTo(payload);
     }
 
@@ -78,11 +78,11 @@ public class EncryptedSqlite3LegacyV11CompatibilityTests
     {
         using var dir = Utility.WithEmptyDirectory(out var tempDir);
         var path = Path.Combine(tempDir, "v11.db");
-        const string correctPassword = "correct-horse-battery-staple";
-        const string wrongPassword = "definitely-not-it";
+        var correctPassword = Utility.CreateRandomSecret();
+        var wrongPassword = Utility.CreateRandomSecret();
 
         byte[] payload = [1];
-        SeedSqlCipher4Database(path, correctPassword, key: "k", payload);
+        SeedSqlCipher4Database(path, correctPassword, entryName: "k", payload);
 
         SystemJsonSerializer serializer = new();
         var ex = Assert.Throws<AkavacheSqliteException>(() =>
@@ -108,10 +108,10 @@ public class EncryptedSqlite3LegacyV11CompatibilityTests
     /// </summary>
     /// <param name="path">Where to write the seed database.</param>
     /// <param name="password">The encryption key applied via <c>PRAGMA key</c>.</param>
-    /// <param name="key">The CacheEntry row id.</param>
+    /// <param name="entryName">The CacheEntry row id.</param>
     /// <param name="value">The CacheEntry row payload.</param>
     /// <exception cref="InvalidOperationException">Thrown when <c>sqlite3_step(stmt) != SQLITE_DONE</c>.</exception>
-    private static void SeedSqlCipher4Database(string path, string password, string key, byte[] value)
+    private static void SeedSqlCipher4Database(string path, string password, string entryName, byte[] value)
     {
         Batteries_V2.Init();
 
@@ -142,7 +142,7 @@ public class EncryptedSqlite3LegacyV11CompatibilityTests
             ThrowIfNotOk(rc, db, "prepare insert");
             try
             {
-                ThrowIfNotOk(sqlite3_bind_text(stmt, IdParameterIndex, key), db, "bind id");
+                ThrowIfNotOk(sqlite3_bind_text(stmt, IdParameterIndex, entryName), db, "bind id");
                 ThrowIfNotOk(sqlite3_bind_int64(stmt, CreatedAtParameterIndex, TimeProvider.System.GetUtcNow().UtcTicks), db, "bind createdAt");
                 ThrowIfNotOk(sqlite3_bind_blob(stmt, ValueParameterIndex, value), db, "bind value");
 

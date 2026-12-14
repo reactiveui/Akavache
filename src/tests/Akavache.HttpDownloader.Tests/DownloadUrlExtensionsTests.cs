@@ -90,10 +90,10 @@ public class DownloadUrlExtensionsTests
         server.SetupDefaultResponses();
 
         using var cache = new InMemoryBlobCache(ImmediateSequencer.Instance, new SystemJsonSerializer());
-        const string key = "my-download-key";
-        _ = cache.DownloadUrl(key, $"{server.BaseUrl}html").WaitForValue();
+        const string entryName = "my-download-key";
+        _ = cache.DownloadUrl(entryName, $"{server.BaseUrl}html").WaitForValue();
 
-        var storedBytes = cache.Get(key).SubscribeGetValue();
+        var storedBytes = cache.Get(entryName).SubscribeGetValue();
         await Assert.That(storedBytes).IsNotNull();
         await Assert.That(storedBytes).IsNotEmpty();
     }
@@ -107,11 +107,11 @@ public class DownloadUrlExtensionsTests
         server.SetupDefaultResponses();
 
         using var cache = new InMemoryBlobCache(ImmediateSequencer.Instance, new SystemJsonSerializer());
-        const string key = "my-uri-key";
+        const string entryName = "my-uri-key";
         Uri uri = new($"{server.BaseUrl}html");
-        _ = cache.DownloadUrl(key, uri).WaitForValue();
+        _ = cache.DownloadUrl(entryName, uri).WaitForValue();
 
-        var storedBytes = cache.Get(key).SubscribeGetValue();
+        var storedBytes = cache.Get(entryName).SubscribeGetValue();
         await Assert.That(storedBytes).IsNotNull();
         await Assert.That(storedBytes).IsNotEmpty();
     }
@@ -129,16 +129,16 @@ public class DownloadUrlExtensionsTests
         server.SetupDefaultResponses();
 
         using var cache = new InMemoryBlobCache(ImmediateSequencer.Instance, new SystemJsonSerializer());
-        const string key = "fetch-always-key";
+        const string entryName = "fetch-always-key";
 
         // First download — populates cache
-        _ = cache.DownloadUrl(key, $"{server.BaseUrl}html", fetchAlways: false).WaitForValue();
+        _ = cache.DownloadUrl(entryName, $"{server.BaseUrl}html", fetchAlways: false).WaitForValue();
 
         // Change server response
         server.SetupResponse("/html", "<html><body>Updated</body></html>");
 
         // Second download with fetchAlways — should get updated content
-        var bytes = cache.DownloadUrl(key, $"{server.BaseUrl}html", fetchAlways: true).WaitForValue();
+        var bytes = cache.DownloadUrl(entryName, $"{server.BaseUrl}html", fetchAlways: true).WaitForValue();
 
         await Assert.That(bytes).IsNotNull();
         await Assert.That(bytes).IsNotEmpty();
@@ -153,14 +153,14 @@ public class DownloadUrlExtensionsTests
         server.SetupDefaultResponses();
 
         using var cache = new InMemoryBlobCache(ImmediateSequencer.Instance, new SystemJsonSerializer());
-        const string key = "fetch-always-uri-key";
+        const string entryName = "fetch-always-uri-key";
         Uri uri = new($"{server.BaseUrl}html");
 
-        _ = cache.DownloadUrl(key, uri, fetchAlways: false).WaitForValue();
+        _ = cache.DownloadUrl(entryName, uri, fetchAlways: false).WaitForValue();
 
         server.SetupResponse("/html", "<html><body>Updated</body></html>");
 
-        var bytes = cache.DownloadUrl(key, uri, fetchAlways: true).WaitForValue();
+        var bytes = cache.DownloadUrl(entryName, uri, fetchAlways: true).WaitForValue();
 
         await Assert.That(bytes).IsNotNull();
         await Assert.That(bytes).IsNotEmpty();

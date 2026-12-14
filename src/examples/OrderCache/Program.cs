@@ -12,7 +12,7 @@ internal static class Program
     /// <exception cref="InvalidOperationException">The cache returned an unexpected value.</exception>
     internal static async Task Main()
     {
-        const string Key = "orders/42";
+        const string EntryName = "orders/42";
         const int OrderNumber = 42;
         const int KeyBytes = 32;
         using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(1));
@@ -26,20 +26,20 @@ internal static class Program
         var metadata = OrderJsonContext.Default.Order;
         var bytes = SystemJsonSerializer.SerializeAot(order, metadata);
         var expires = cache.Scheduler.Now.AddHours(1);
-        _ = await cache.Insert(Key, bytes, typeof(Order), expires).ToTask(token);
+        _ = await cache.Insert(EntryName, bytes, typeof(Order), expires).ToTask(token);
 
-        var stored = await cache.Get(Key, typeof(Order)).ToTask(token) ?? throw new InvalidOperationException("The saved order is missing.");
+        var stored = await cache.Get(EntryName, typeof(Order)).ToTask(token) ?? throw new InvalidOperationException("The saved order is missing.");
         var restored = SystemJsonSerializer.DeserializeAot(stored, metadata);
-        var created = await cache.GetCreatedAt(Key, typeof(Order)).ToTask(token);
+        var created = await cache.GetCreatedAt(EntryName, typeof(Order)).ToTask(token);
         var key = await cache.GetAllKeys(typeof(Order)).ToTask(token);
-        if (restored != order || created is null || key != Key)
+        if (restored != order || created is null || key != EntryName)
         {
             throw new InvalidOperationException("The cached order, its creation time and key should be available.");
         }
 
-        _ = await cache.UpdateExpiration(Key, typeof(Order), expires.AddHours(1)).ToTask(token);
+        _ = await cache.UpdateExpiration(EntryName, typeof(Order), expires.AddHours(1)).ToTask(token);
         _ = await cache.Flush(typeof(Order)).ToTask(token);
-        _ = await cache.Invalidate(Key, typeof(Order)).ToTask(token);
+        _ = await cache.Invalidate(EntryName, typeof(Order)).ToTask(token);
         _ = await cache.Vacuum().ToTask(token);
         var remaining = await cache.GetAll(typeof(Order)).ToList().ToTask(token);
         if (remaining.Count != 0)

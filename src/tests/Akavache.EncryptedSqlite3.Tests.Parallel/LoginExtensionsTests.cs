@@ -13,17 +13,17 @@ namespace Akavache.Tests;
 [Category("Akavache")]
 public class LoginExtensionsTests
 {
-    /// <summary>A placeholder credential used only by this test class.</summary>
-    private const string PlaceholderPassword = "testpass";
-
     /// <summary>File name of the encrypted database each login test creates in its own temporary directory.</summary>
     private const string LoginDatabaseFileName = "login_test.db";
 
-    /// <summary>Password used to open the encrypted login database.</summary>
-    private const string DatabasePassword = "test_password";
-
     /// <summary>Grace period that lets the SQLite file handle close before the same file is reopened.</summary>
     private const int CacheCleanupDelayMilliseconds = 100;
+
+    /// <summary>A placeholder credential used only by this test class.</summary>
+    private static readonly string PlaceholderPassword = Utility.CreateRandomSecret();
+
+    /// <summary>Password used to open the encrypted login database.</summary>
+    private static readonly string DatabasePassword = Utility.CreateRandomSecret();
 
     /// <summary>Tests that SaveLogin and GetLogin work correctly with default host.</summary>
     /// <returns>A task representing the test.</returns>
@@ -35,13 +35,13 @@ public class LoginExtensionsTests
         using (Utility.WithEmptyDirectory(out var path))
         {
             EncryptedSqliteBlobCache cache = new(Path.Combine(path, LoginDatabaseFileName), DatabasePassword, serializer);
-            const string username = "testuser";
-            const string password = "testpassword";
+            const string accountName = "testuser";
+            var password = Utility.CreateRandomSecret();
 
             try
             {
                 // Act - Save login
-                cache.SaveLogin(username, password).WaitForCompletion();
+                cache.SaveLogin(accountName, password).WaitForCompletion();
 
                 // Act - Get login
                 var loginInfo = cache.GetLogin().WaitForValue();
@@ -50,7 +50,7 @@ public class LoginExtensionsTests
                 using (Assert.Multiple())
                 {
                     await Assert.That(loginInfo).IsNotNull();
-                    await Assert.That(loginInfo.UserName).IsEqualTo(username);
+                    await Assert.That(loginInfo.UserName).IsEqualTo(accountName);
                     await Assert.That(loginInfo.Password).IsEqualTo(password);
                 }
             }
@@ -71,14 +71,14 @@ public class LoginExtensionsTests
         using (Utility.WithEmptyDirectory(out var path))
         {
             EncryptedSqliteBlobCache cache = new(Path.Combine(path, LoginDatabaseFileName), DatabasePassword, serializer);
-            const string username = "customuser";
-            const string password = "custompassword";
+            const string accountName = "customuser";
+            var password = Utility.CreateRandomSecret();
             const string host = "example.com";
 
             try
             {
                 // Act - Save login with custom host
-                cache.SaveLogin(username, password, host).WaitForCompletion();
+                cache.SaveLogin(accountName, password, host).WaitForCompletion();
 
                 // Act - Get login with custom host
                 var loginInfo = cache.GetLogin(host).WaitForValue();
@@ -87,7 +87,7 @@ public class LoginExtensionsTests
                 using (Assert.Multiple())
                 {
                     await Assert.That(loginInfo).IsNotNull();
-                    await Assert.That(loginInfo.UserName).IsEqualTo(username);
+                    await Assert.That(loginInfo.UserName).IsEqualTo(accountName);
                     await Assert.That(loginInfo.Password).IsEqualTo(password);
                 }
             }
@@ -109,15 +109,15 @@ public class LoginExtensionsTests
         using (Utility.WithEmptyDirectory(out var path))
         {
             EncryptedSqliteBlobCache cache = new(Path.Combine(path, LoginDatabaseFileName), DatabasePassword, serializer);
-            const string username = "expiringuser";
-            const string password = "expiringpassword";
+            const string accountName = "expiringuser";
+            var password = Utility.CreateRandomSecret();
             const string host = "expiring.example.com";
             var expiration = TimeProvider.System.GetLocalNow().AddHours(1);
 
             try
             {
                 // Act - Save login with expiration
-                cache.SaveLogin(username, password, host, expiration).WaitForCompletion();
+                cache.SaveLogin(accountName, password, host, expiration).WaitForCompletion();
 
                 // Act - Get login before expiration
                 var loginInfo = cache.GetLogin(host).WaitForValue();
@@ -126,7 +126,7 @@ public class LoginExtensionsTests
                 await Assert.That(loginInfo).IsNotNull();
                 using (Assert.Multiple())
                 {
-                    await Assert.That(loginInfo.UserName).IsEqualTo(username);
+                    await Assert.That(loginInfo.UserName).IsEqualTo(accountName);
                     await Assert.That(loginInfo.Password).IsEqualTo(password);
                 }
 
@@ -152,19 +152,19 @@ public class LoginExtensionsTests
         using (Utility.WithEmptyDirectory(out var path))
         {
             EncryptedSqliteBlobCache cache = new(Path.Combine(path, LoginDatabaseFileName), DatabasePassword, serializer);
-            const string username = "erasableuser";
-            const string password = "erasablepassword";
+            const string accountName = "erasableuser";
+            var password = Utility.CreateRandomSecret();
             const string host = "erasable.example.com";
 
             try
             {
                 // Act - Save login
-                cache.SaveLogin(username, password, host).WaitForCompletion();
+                cache.SaveLogin(accountName, password, host).WaitForCompletion();
 
                 // Verify login exists
                 var loginInfo = cache.GetLogin(host).WaitForValue();
                 await Assert.That(loginInfo).IsNotNull();
-                await Assert.That(loginInfo.UserName).IsEqualTo(username);
+                await Assert.That(loginInfo.UserName).IsEqualTo(accountName);
 
                 // Act - Erase login
                 cache.EraseLogin(host).WaitForCompletion();
@@ -387,8 +387,8 @@ public class LoginExtensionsTests
         using (Utility.WithEmptyDirectory(out var path))
         {
             var dbPath = Path.Combine(path, "persistent_login_test.db");
-            const string username = "persistentuser";
-            const string password = "persistentpassword";
+            const string accountName = "persistentuser";
+            var password = Utility.CreateRandomSecret();
             const string host = "persistent.example.com";
 
             // Act - Save credentials in first cache instance
@@ -396,7 +396,7 @@ public class LoginExtensionsTests
                 EncryptedSqliteBlobCache cache1 = new(dbPath, DatabasePassword, serializer);
                 try
                 {
-                    cache1.SaveLogin(username, password, host).WaitForCompletion();
+                    cache1.SaveLogin(accountName, password, host).WaitForCompletion();
                     cache1.Flush().WaitForCompletion();
                 }
                 finally
@@ -417,7 +417,7 @@ public class LoginExtensionsTests
                     await Assert.That(loginInfo).IsNotNull();
                     using (Assert.Multiple())
                     {
-                        await Assert.That(loginInfo.UserName).IsEqualTo(username);
+                        await Assert.That(loginInfo.UserName).IsEqualTo(accountName);
                         await Assert.That(loginInfo.Password).IsEqualTo(password);
                     }
                 }

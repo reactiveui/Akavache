@@ -16,12 +16,6 @@ namespace Akavache.Tests;
 [Category("Akavache")]
 public class EncryptedSqlitePclRawConnectionTests
 {
-    /// <summary>A placeholder credential used only by this test class.</summary>
-    private const string QuotedPassword = "it's a te'st";
-
-    /// <summary>The password used for the encrypted test database.</summary>
-    private const string TestPassword = "test-password";
-
     /// <summary>Type discriminator a typed query is expected to match.</summary>
     private const string MatchingTypeName = "MyType";
 
@@ -57,6 +51,12 @@ public class EncryptedSqlitePclRawConnectionTests
 
     /// <summary>Bind index of the legacy CacheElement "CreatedAt" column.</summary>
     private const int CreatedAtParameterIndex = 5;
+
+    /// <summary>A placeholder credential used only by this test class.</summary>
+    private static readonly string QuotedPassword = Utility.CreateRandomSecret();
+
+    /// <summary>The password used for the encrypted test database.</summary>
+    private static readonly string TestPassword = Utility.CreateRandomSecret();
 
     // ── AppendJsonString individual escape branches ────────────────────────
     /// <summary>A backslash character is escaped as <c>\\</c>.</summary>
@@ -1092,14 +1092,14 @@ public class EncryptedSqlitePclRawConnectionTests
 
     /// <summary>Inserts a row into the legacy V10 CacheElement table using a direct SQLite connection.</summary>
     /// <param name="dbPath">The database file path.</param>
-    /// <param name="key">The cache key.</param>
+    /// <param name="entryName">The cache key.</param>
     /// <param name="typeName">The type name, or null.</param>
     /// <param name="value">The value blob, or null.</param>
     /// <param name="expiration">The expiration ticks (0 = never expires).</param>
     /// <param name="createdAt">The creation ticks.</param>
     private static void InsertLegacyV10Row(
         string dbPath,
-        string key,
+        string entryName,
         string? typeName,
         byte[]? value,
         long expiration,
@@ -1118,7 +1118,7 @@ public class EncryptedSqlitePclRawConnectionTests
             _ = raw.sqlite3_prepare_v2(db, sql, out var stmt);
             try
             {
-                _ = raw.sqlite3_bind_text(stmt, KeyParameterIndex, key);
+                _ = raw.sqlite3_bind_text(stmt, KeyParameterIndex, entryName);
                 if (typeName is null)
                 {
                     _ = raw.sqlite3_bind_null(stmt, TypeNameParameterIndex);

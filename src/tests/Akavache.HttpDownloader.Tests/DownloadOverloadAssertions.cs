@@ -100,6 +100,44 @@ internal static class DownloadOverloadAssertions
         }
     }
 
+    /// <summary>Asserts that both calls fetch and neither reads nor writes the URL-only cache entry.</summary>
+    /// <param name="download">Invokes the overload under test against the supplied cache and service.</param>
+    /// <param name="unexpectedKey">The URL-only cache key that must remain absent.</param>
+    /// <param name="expectedUri">The URI each fetch is expected to be made against.</param>
+    /// <param name="expectedMethod">The HTTP method each fetch is expected to use.</param>
+    /// <param name="expectedHeaders">The header collection each fetch is expected to carry, or <see langword="null"/>.</param>
+    /// <returns>A task representing the assertion.</returns>
+    internal static async Task AssertEveryCallIssuesRequestWithoutCaching(
+        Func<InMemoryBlobCache, RecordingHttpService, IObservable<byte[]>> download,
+        string unexpectedKey,
+        Uri expectedUri,
+        HttpMethod expectedMethod,
+        IEnumerable<KeyValuePair<string, string>>? expectedHeaders)
+    {
+        using RecordingHttpService service = new();
+        using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
+        cache.SetHttpService(service);
+
+        var downloaded = download(cache, service).WaitForValue();
+        var issued = await AssertSingleIssuedRequest(service, expectedUri, expectedMethod, expectedHeaders);
+        await Assert.That(downloaded).IsEquivalentTo(issued.ResponsePayload);
+
+        var repeated = download(cache, service).WaitForValue();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(service.IssuedRequests.Count).IsEqualTo(RequestsPerBypassedPair);
+
+            var reissued = service.IssuedRequests[1];
+            await Assert.That(reissued.Uri).IsEqualTo(expectedUri);
+            await Assert.That(reissued.Method).IsEqualTo(expectedMethod);
+            await Assert.That(reissued.Headers).IsSameReferenceAs(expectedHeaders);
+            await Assert.That(repeated).IsEquivalentTo(reissued.ResponsePayload);
+
+            await Assert.That(cache.Get(unexpectedKey).WaitForError()).IsTypeOf<KeyNotFoundException>();
+        }
+    }
+
     /// <summary>
     /// Runs a download whose caller asked for an expiration that has already passed, and asserts the
     /// response was written to the cache but is no longer readable — which holds only when the

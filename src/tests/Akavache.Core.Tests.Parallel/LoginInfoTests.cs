@@ -17,13 +17,13 @@ public partial class LoginInfoTests
     private const string SampleUserName = "alice";
 
     /// <summary>The password paired with <see cref="SampleUserName"/>.</summary>
-    private const string SamplePassword = "secret";
+    private static readonly string SamplePassword = Utility.CreateRandomSecret();
 
     /// <summary>A password that differs from <see cref="SamplePassword"/>.</summary>
-    private const string OtherPassword = "different";
+    private static readonly string OtherPassword = Utility.CreateRandomSecret();
 
     /// <summary>The password used by the constructor tests.</summary>
-    private const string FirstPassword = "pass1";
+    private static readonly string FirstPassword = Utility.CreateRandomSecret();
 
     /// <summary>Tests the constructor with username and password sets the properties.</summary>
     /// <returns>A task.</returns>

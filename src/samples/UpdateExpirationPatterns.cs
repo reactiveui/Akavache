@@ -32,7 +32,7 @@ namespace Akavache.Samples
                 // Store some user session data
                 var sessionData = new UserSession 
                 { 
-                    UserId = "user123", 
+                    UserId = Guid.NewGuid().ToString("N"), 
                     LoginTime = TimeProvider.System.GetLocalNow(),
                     LastActivity = TimeProvider.System.GetLocalNow()
                 };
@@ -120,12 +120,12 @@ namespace Akavache.Samples
                 var userKeys = new List<string>();
                 for (int i = 1; i <= 5; i++)
                 {
-                    var key = $"user_profile_{i}";
+                    var entryName = $"user_profile_{i}";
                     var profile = new UserProfile { Id = i, Name = $"User {i}" };
                     
-                    await BlobCache.UserAccount.InsertObject(key, profile, 
+                    await BlobCache.UserAccount.InsertObject(entryName, profile, 
                         TimeProvider.System.GetLocalNow().AddMinutes(30));
-                    userKeys.Add(key);
+                    userKeys.Add(entryName);
                 }
                 
                 Console.WriteLine($"Cached {userKeys.Count} user profiles");
@@ -167,16 +167,16 @@ namespace Akavache.Samples
                 var sessionKeys = new List<string>();
                 for (int i = 1; i <= 10; i++)
                 {
-                    var key = $"session_{i}";
+                    var entryName = $"session_{i}";
                     var session = new UserSession { UserId = $"user{i}", LoginTime = TimeProvider.System.GetLocalNow() };
                     
-                    await BlobCache.UserAccount.InsertObject(key, session, TimeProvider.System.GetLocalNow().AddMinutes(30));
-                    sessionKeys.Add(key);
+                    await BlobCache.UserAccount.InsertObject(entryName, session, TimeProvider.System.GetLocalNow().AddMinutes(30));
+                    sessionKeys.Add(entryName);
                 }
                 
                 // Get all session keys and extend them
                 var allKeys = await BlobCache.UserAccount.GetAllKeys();
-                var sessionOnlyKeys = allKeys.Where(key => key.StartsWith("session_")).ToList();
+                var sessionOnlyKeys = allKeys.Where(entryName => entryName.StartsWith("session_")).ToList();
                 
                 await BlobCache.UserAccount.UpdateExpiration(sessionOnlyKeys, TimeSpan.FromHours(8));
                 
@@ -314,7 +314,7 @@ namespace Akavache.Samples
                 // Create initial session
                 var session = new UserSession
                 {
-                    UserId = "12345",
+                    UserId = Guid.NewGuid().ToString("N"),
                     LoginTime = TimeProvider.System.GetLocalNow(),
                     LastActivity = TimeProvider.System.GetLocalNow(),
                     IsActive = true
@@ -378,15 +378,15 @@ namespace Akavache.Samples
             /// </summary>
             public static async Task HierarchicalSessionManagement()
             {
-                const string userId = "premium_user_789";
+                var profileId = Guid.NewGuid().ToString("N");
                 
                 // Different session components with different lifetimes
                 var sessionKeys = new Dictionary<string, TimeSpan>
                 {
-                    [$"auth_token_{userId}"] = TimeSpan.FromHours(8),      // Auth token - long lived
-                    [$"csrf_token_{userId}"] = TimeSpan.FromMinutes(30),   // CSRF token - medium lived  
-                    [$"temp_data_{userId}"] = TimeSpan.FromMinutes(5),     // Temporary data - short lived
-                    [$"user_prefs_{userId}"] = TimeSpan.FromDays(30)       // User preferences - very long lived
+                    [$"auth_token_{profileId}"] = TimeSpan.FromHours(8),      // Auth token - long lived
+                    [$"csrf_token_{profileId}"] = TimeSpan.FromMinutes(30),   // CSRF token - medium lived  
+                    [$"temp_data_{profileId}"] = TimeSpan.FromMinutes(5),     // Temporary data - short lived
+                    [$"user_prefs_{profileId}"] = TimeSpan.FromDays(30)       // User preferences - very long lived
                 };
                 
                 // Cache all session components
@@ -434,9 +434,9 @@ namespace Akavache.Samples
                     Timestamp = TimeProvider.System.GetLocalNow()
                 };
                 
-                foreach (var key in keys)
+                foreach (var entryName in keys)
                 {
-                    await BlobCache.LocalMachine.InsertObject(key, largeData, 
+                    await BlobCache.LocalMachine.InsertObject(entryName, largeData, 
                         TimeProvider.System.GetLocalNow().AddMinutes(15));
                 }
                 
@@ -445,14 +445,14 @@ namespace Akavache.Samples
                 // Method 1: Traditional approach - read, modify, write
                 var stopwatch = System.Diagnostics.Stopwatch.StartNew();
                 
-                foreach (var key in keys.Take(10)) // Test with 10 items
+                foreach (var entryName in keys.Take(10)) // Test with 10 items
                 {
                     try
                     {
-                        var data = await BlobCache.LocalMachine.GetObject<LargeDataObject>(key);
+                        var data = await BlobCache.LocalMachine.GetObject<LargeDataObject>(entryName);
                         // Simulating some modification that would require re-caching
                         data.Timestamp = TimeProvider.System.GetLocalNow();
-                        await BlobCache.LocalMachine.InsertObject(key, data, 
+                        await BlobCache.LocalMachine.InsertObject(entryName, data, 
                             TimeProvider.System.GetLocalNow().AddHours(1));
                     }
                     catch (KeyNotFoundException)
@@ -493,10 +493,10 @@ namespace Akavache.Samples
                 // Cache many small objects
                 for (int i = 1; i <= 1000; i++)
                 {
-                    var key = $"maintenance_item_{i}";
+                    var entryName = $"maintenance_item_{i}";
                     var data = new { Id = i, Name = $"Item {i}", Data = new string('x', 100) };
                     
-                    await BlobCache.LocalMachine.InsertObject(key, data,
+                    await BlobCache.LocalMachine.InsertObject(entryName, data,
                         TimeProvider.System.GetLocalNow().AddMinutes(10));
                 }
                 
@@ -528,7 +528,7 @@ namespace Akavache.Samples
                 // Create items with different creation times
                 for (int i = 1; i <= 20; i++)
                 {
-                    var key = $"timed_item_{i}";
+                    var entryName = $"timed_item_{i}";
                     var data = new { Id = i, Value = $"Value {i}" };
                     
                     // Some items are "older" than others
@@ -536,8 +536,8 @@ namespace Akavache.Samples
                         ? TimeProvider.System.GetLocalNow().AddMinutes(5)   // Will expire soon
                         : TimeProvider.System.GetLocalNow().AddHours(1);    // Have time left
                     
-                    await BlobCache.LocalMachine.InsertObject(key, data, expiration);
-                    testKeys.Add(key);
+                    await BlobCache.LocalMachine.InsertObject(entryName, data, expiration);
+                    testKeys.Add(entryName);
                 }
                 
                 Console.WriteLine("Created 20 items with mixed expiration times");
@@ -545,15 +545,15 @@ namespace Akavache.Samples
                 // Find items that will expire soon and extend only those
                 var soonToExpireKeys = new List<string>();
                 
-                foreach (var key in testKeys)
+                foreach (var entryName in testKeys)
                 {
                     try
                     {
-                        var createdAt = await BlobCache.LocalMachine.GetCreatedAt(key);
+                        var createdAt = await BlobCache.LocalMachine.GetCreatedAt(entryName);
                         // If created more than 2 minutes ago, it might expire soon
                         if (TimeProvider.System.GetLocalNow() - createdAt > TimeSpan.FromMinutes(2))
                         {
-                            soonToExpireKeys.Add(key);
+                            soonToExpireKeys.Add(entryName);
                         }
                     }
                     catch (KeyNotFoundException)
@@ -637,10 +637,10 @@ namespace Akavache.Samples
                 var validKeys = new List<string>();
                 for (int i = 1; i <= 5; i++)
                 {
-                    var key = $"safe_test_{i}";
-                    await BlobCache.LocalMachine.InsertObject(key, $"data_{i}",
+                    var entryName = $"safe_test_{i}";
+                    await BlobCache.LocalMachine.InsertObject(entryName, $"data_{i}",
                         TimeProvider.System.GetLocalNow().AddMinutes(15));
-                    validKeys.Add(key);
+                    validKeys.Add(entryName);
                 }
                 
                 // Mix in some invalid keys
@@ -650,16 +650,16 @@ namespace Akavache.Samples
                 
                 // Strategy 1: Validate keys before updating
                 var existingKeys = new List<string>();
-                foreach (var key in keysToUpdate)
+                foreach (var entryName in keysToUpdate)
                 {
                     try
                     {
-                        await BlobCache.LocalMachine.GetCreatedAt(key);
-                        existingKeys.Add(key);
+                        await BlobCache.LocalMachine.GetCreatedAt(entryName);
+                        existingKeys.Add(entryName);
                     }
                     catch (KeyNotFoundException)
                     {
-                        Console.WriteLine($"Skipping non-existent key: {key}");
+                        Console.WriteLine($"Skipping non-existent key: {entryName}");
                     }
                 }
                 
@@ -687,12 +687,12 @@ namespace Akavache.Samples
             public static async Task ProductionBestPractices()
             {
                 // Best Practice 1: Use reasonable expiration times
-                const string key = "production_data";
-                await BlobCache.LocalMachine.InsertObject(key, "important data", 
+                const string entryName = "production_data";
+                await BlobCache.LocalMachine.InsertObject(entryName, "important data", 
                     TimeProvider.System.GetLocalNow().AddMinutes(30));
                 
                 // ✅ Good: Reasonable extension
-                await BlobCache.LocalMachine.UpdateExpiration(key, TimeSpan.FromHours(4));
+                await BlobCache.LocalMachine.UpdateExpiration(entryName, TimeSpan.FromHours(4));
                 Console.WriteLine("✅ Extended cache by reasonable amount (4 hours)");
                 
                 // ❌ Avoid: Extremely long expiration times that could cause storage issues

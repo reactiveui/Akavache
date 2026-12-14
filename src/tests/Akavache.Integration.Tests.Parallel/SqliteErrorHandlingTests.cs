@@ -14,10 +14,10 @@ namespace Akavache.Integration.Tests;
 public class SqliteErrorHandlingTests
 {
     /// <summary>A placeholder credential used only by this test class.</summary>
-    private const string FirstPassword = "password1";
+    private static readonly string FirstPassword = Utility.CreateRandomSecret();
 
     /// <summary>A second placeholder credential used only by this test class.</summary>
-    private const string SecondPassword = "password2";
+    private static readonly string SecondPassword = Utility.CreateRandomSecret();
 
     /// <summary>Wrong password should cause failure on read attempt.</summary>
     /// <returns>A task representing the async test.</returns>

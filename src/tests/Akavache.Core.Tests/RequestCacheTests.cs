@@ -71,7 +71,7 @@ public partial class RequestCacheTests
         // Arrange
         RequestCache.Clear();
         var callCount = 0;
-        const string key = "test_deduplication";
+        const string entryName = "test_deduplication";
 
         IObservable<string> Factory()
         {
@@ -81,7 +81,7 @@ public partial class RequestCacheTests
 
         // Act - Make truly concurrent requests by starting them simultaneously
         var observables = Enumerable.Range(0, ConcurrentRequestCount)
-            .Select(_ => RequestCache.GetOrCreateRequest(key, Factory))
+            .Select(_ => RequestCache.GetOrCreateRequest(entryName, Factory))
             .ToArray();
 
         // Convert to tasks simultaneously to ensure concurrency
@@ -111,11 +111,11 @@ public partial class RequestCacheTests
         RequestCache.Clear();
         Dictionary<string, int> callCounts = [];
 
-        IObservable<string> Factory(string key)
+        IObservable<string> Factory(string entryName)
         {
-            ref var value = ref CollectionsMarshal.GetValueRefOrAddDefault(callCounts, key, out _);
+            ref var value = ref CollectionsMarshal.GetValueRefOrAddDefault(callCounts, entryName, out _);
             value++;
-            return Signal.Return($"result_{key}_{value}");
+            return Signal.Return($"result_{entryName}_{value}");
         }
 
         // Act - Make requests with different keys
@@ -150,7 +150,7 @@ public partial class RequestCacheTests
         // Arrange
         RequestCache.Clear();
         var callCount = 0;
-        const string key = "test_clear";
+        const string entryName = "test_clear";
 
         IObservable<string> Factory()
         {
@@ -159,11 +159,11 @@ public partial class RequestCacheTests
         }
 
         // Act - Make request, clear, then make another request
-        var result1 = RequestCache.GetOrCreateRequest(key, Factory).SubscribeGetValue();
+        var result1 = RequestCache.GetOrCreateRequest(entryName, Factory).SubscribeGetValue();
 
         RequestCache.Clear();
 
-        var result2 = RequestCache.GetOrCreateRequest(key, Factory).SubscribeGetValue();
+        var result2 = RequestCache.GetOrCreateRequest(entryName, Factory).SubscribeGetValue();
 
         using (Assert.Multiple())
         {
@@ -181,7 +181,7 @@ public partial class RequestCacheTests
     {
         // Arrange
         RequestCache.Clear();
-        const string key = "test_exception";
+        const string entryName = "test_exception";
         var callCount = 0;
 
         IObservable<string> Factory()
@@ -193,11 +193,11 @@ public partial class RequestCacheTests
         }
 
         // Act & Assert - First call should throw
-        var firstError = RequestCache.GetOrCreateRequest(key, Factory).SubscribeGetError();
+        var firstError = RequestCache.GetOrCreateRequest(entryName, Factory).SubscribeGetError();
         await Assert.That(firstError).IsTypeOf<InvalidOperationException>();
 
         // Second call should succeed (assuming the cache doesn't cache failures)
-        var result = RequestCache.GetOrCreateRequest(key, Factory).SubscribeGetValue();
+        var result = RequestCache.GetOrCreateRequest(entryName, Factory).SubscribeGetValue();
         using (Assert.Multiple())
         {
             await Assert.That(result).IsEqualTo("success_2");
@@ -276,7 +276,7 @@ public partial class RequestCacheTests
     {
         // Arrange
         RequestCache.Clear();
-        const string key = "async_test";
+        const string entryName = "async_test";
         var callCount = 0;
 
         IObservable<string> AsyncFactory()
@@ -292,9 +292,9 @@ public partial class RequestCacheTests
         // Act - Make concurrent async requests
         var tasks = new[]
         {
-            SubscribeToTask(RequestCache.GetOrCreateRequest(key, AsyncFactory)),
-            SubscribeToTask(RequestCache.GetOrCreateRequest(key, AsyncFactory)),
-            SubscribeToTask(RequestCache.GetOrCreateRequest(key, AsyncFactory)),
+            SubscribeToTask(RequestCache.GetOrCreateRequest(entryName, AsyncFactory)),
+            SubscribeToTask(RequestCache.GetOrCreateRequest(entryName, AsyncFactory)),
+            SubscribeToTask(RequestCache.GetOrCreateRequest(entryName, AsyncFactory)),
         };
 
         var results = await Task.WhenAll(tasks);
@@ -315,7 +315,7 @@ public partial class RequestCacheTests
     {
         // Arrange
         RequestCache.Clear();
-        const string key = "high_concurrency_test";
+        const string entryName = "high_concurrency_test";
         var callCount = 0;
 
         IObservable<string> Factory()
@@ -326,7 +326,7 @@ public partial class RequestCacheTests
 
         // Act - Create all observables first, then convert to tasks to ensure true concurrency
         var observables = Enumerable.Range(0, HighConcurrencyRequestCount)
-            .Select(_ => RequestCache.GetOrCreateRequest(key, Factory))
+            .Select(_ => RequestCache.GetOrCreateRequest(entryName, Factory))
             .ToArray();
 
         var tasks = observables.Select(SubscribeToTask).ToArray();
@@ -348,7 +348,7 @@ public partial class RequestCacheTests
     {
         // Arrange
         RequestCache.Clear();
-        const string key = "observable_sequence_test";
+        const string entryName = "observable_sequence_test";
         var callCount = 0;
 
         IObservable<int> Factory()
@@ -358,13 +358,13 @@ public partial class RequestCacheTests
         }
 
         // Act - Get the observable sequence with proper replay behavior
-        var observable1 = RequestCache.GetOrCreateRequest(key, Factory);
+        var observable1 = RequestCache.GetOrCreateRequest(entryName, Factory);
 
         // ToList() will collect all emitted values
         var list1 = observable1.ToList().SubscribeGetValue();
 
         // Second call after the first observable completed - RequestCache will create a new one
-        var observable2 = RequestCache.GetOrCreateRequest(key, Factory);
+        var observable2 = RequestCache.GetOrCreateRequest(entryName, Factory);
         var list2 = observable2.ToList().SubscribeGetValue();
 
         using (Assert.Multiple())
@@ -389,9 +389,9 @@ public partial class RequestCacheTests
         // Act - Create many requests with different keys
         for (var i = 0; i < MemoryProbeRequestCount; i++)
         {
-            var key = $"memory_test_{i}";
+            var entryName = $"memory_test_{i}";
             var currentIndex = i;
-            _ = RequestCache.GetOrCreateRequest(key, () => Signal.Return(currentIndex)).SubscribeGetValue();
+            _ = RequestCache.GetOrCreateRequest(entryName, () => Signal.Return(currentIndex)).SubscribeGetValue();
         }
 
         // Clear to free memory
@@ -409,13 +409,13 @@ public partial class RequestCacheTests
     {
         // Arrange
         RequestCache.Clear();
-        const string key = "null_result_test";
+        const string entryName = "null_result_test";
 
         static IObservable<string?> Factory() => Signal.Return<string?>(null);
 
         // Act
-        var result1 = RequestCache.GetOrCreateRequest(key, Factory).SubscribeGetValue();
-        var result2 = RequestCache.GetOrCreateRequest(key, Factory).SubscribeGetValue();
+        var result1 = RequestCache.GetOrCreateRequest(entryName, Factory).SubscribeGetValue();
+        var result2 = RequestCache.GetOrCreateRequest(entryName, Factory).SubscribeGetValue();
 
         using (Assert.Multiple())
         {

@@ -11,9 +11,8 @@ namespace Akavache.Integration.Tests;
 #endif
 
 /// <summary>
-/// Tests for the <see cref="RelativeTimeDownloadExtensions"/> overloads that take headers and leave
-/// the fetch flag to the extension. Each test pins the request the overload produces, the fetch flag
-/// it supplied, and the conversion of the caller's time span into the stored entry's expiration.
+/// Tests for the <see cref="RelativeTimeDownloadExtensions"/> overloads that take request variants.
+/// Each test pins the forwarded request and verifies that it does not enter the URL-only cache.
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [Category("Akavache")]
@@ -37,65 +36,65 @@ public partial class RelativeTimeDownloadExtensionsTests
     /// <summary>The <see cref="Uri"/> form of <see cref="SampleUrl"/>.</summary>
     private static readonly Uri SampleUri = new(SampleUrl);
 
-    /// <summary>Headers a caller supplies, to show the caller's own collection is what reaches the request.</summary>
-    private static readonly KeyValuePair<string, string>[] SampleHeaders = [new("X-Akavache-Test", "forwarded")];
+    /// <summary>An identity-bearing header collection whose value must never select a shared URL-only cache entry.</summary>
+    private static readonly KeyValuePair<string, string>[] SampleHeaders = [new("Authorization", "Bearer test-token")];
 
-    /// <summary>A download given headers sends them, and the cache serves the repeat because the extension did not force a fetch.</summary>
+    /// <summary>A string download given a request variant sends it without using the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
-    public Task DownloadUrlStringWithHeadersShouldSendThemAndServeRepeatFromCache() =>
-        DownloadOverloadAssertions.AssertRepeatServedFromCache(
+    public Task DownloadUrlStringWithHeadersShouldSendThemAndNotCache() =>
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
             static (cache, _) => cache.DownloadUrl(SampleUrl, HttpMethod.Post, TimeSpan.FromHours(LivingHours), SampleHeaders),
-            expectedKey: SampleUrl,
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Post,
             expectedHeaders: SampleHeaders);
 
-    /// <summary>A download whose time span has already elapsed stores the response with an expiration in the past.</summary>
+    /// <summary>An elapsed expiration does not cause a request variant to enter the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
-    public Task DownloadUrlStringWithElapsedTimeSpanShouldStoreAnExpiredEntry() =>
-        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+    public Task DownloadUrlStringWithElapsedTimeSpanShouldNotCache() =>
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
             static (cache, _) => cache.DownloadUrl(SampleUrl, HttpMethod.Post, TimeSpan.FromMinutes(LapsedMinutes), SampleHeaders),
-            expectedKey: SampleUrl,
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Post,
             expectedHeaders: SampleHeaders);
 
-    /// <summary>A download that states every argument forwards them, with the fetch flag forcing a request on every call.</summary>
+    /// <summary>A download that states every argument forwards them without using the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
     public Task DownloadUrlStringWithFetchFlagShouldRefetchOnEveryCall() =>
-        DownloadOverloadAssertions.AssertEveryCallIssuesRequest(
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
             static (cache, _) => cache.DownloadUrl(SampleUrl, HttpMethod.Post, TimeSpan.FromHours(LivingHours), SampleHeaders, true),
-            expectedKey: SampleUrl,
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Post,
             expectedHeaders: SampleHeaders);
 
-    /// <summary>A URI download given headers sends them, and the cache serves the repeat because the extension did not force a fetch.</summary>
+    /// <summary>A URI download given a request variant sends it without using the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
-    public Task DownloadUrlUriWithHeadersShouldSendThemAndServeRepeatFromCache() =>
-        DownloadOverloadAssertions.AssertRepeatServedFromCache(
+    public Task DownloadUrlUriWithHeadersShouldSendThemAndNotCache() =>
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
             static (cache, _) => cache.DownloadUrl(SampleUri, HttpMethod.Post, TimeSpan.FromHours(LivingHours), SampleHeaders),
-            expectedKey: SampleUrl,
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Post,
             expectedHeaders: SampleHeaders);
 
-    /// <summary>A URI download whose time span has already elapsed stores the response with an expiration in the past.</summary>
+    /// <summary>An elapsed expiration does not cause a URI request variant to enter the URL-only cache.</summary>
     /// <returns>A task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
-    public Task DownloadUrlUriWithElapsedTimeSpanShouldStoreAnExpiredEntry() =>
-        DownloadOverloadAssertions.AssertCachedEntryAlreadyExpired(
+    public Task DownloadUrlUriWithElapsedTimeSpanShouldNotCache() =>
+        DownloadOverloadAssertions.AssertEveryCallIssuesRequestWithoutCaching(
             static (cache, _) => cache.DownloadUrl(SampleUri, HttpMethod.Post, TimeSpan.FromMinutes(LapsedMinutes), SampleHeaders),
-            expectedKey: SampleUrl,
+            unexpectedKey: SampleUrl,
             expectedUri: SampleUri,
             expectedMethod: HttpMethod.Post,
             expectedHeaders: SampleHeaders);

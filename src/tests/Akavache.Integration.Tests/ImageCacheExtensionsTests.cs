@@ -293,7 +293,7 @@ public partial class ImageCacheExtensionsTests
 
             // Act & Assert
             _ = Assert.Throws<ArgumentNullException>(() =>
-                cache!.ClearImageCache(static key => key.StartsWith("image_", StringComparison.Ordinal)));
+                cache!.ClearImageCache(static entryName => entryName.StartsWith("image_", StringComparison.Ordinal)));
             return Task.CompletedTask;
         }
         catch (Exception exception)
@@ -475,19 +475,19 @@ public partial class ImageCacheExtensionsTests
             validImageData[i] = (byte)(i % ByteValueCount);
         }
 
-        const string key = "size_test_image";
+        const string entryName = "size_test_image";
         var originalLoader = GetCurrentBitmapLoader();
         using (new LoaderRestorer(originalLoader))
         {
             // Insert valid image data
-            cache.Insert(key, validImageData)
+            cache.Insert(entryName, validImageData)
                 .WaitForCompletion();
 
             // Set up mock bitmap loader for testing
             SetupMockBitmapLoader();
 
             // Act
-            var size = cache.GetImageSize(key)
+            var size = cache.GetImageSize(entryName)
                 .SubscribeGetValue();
 
             using (Assert.Multiple())
@@ -520,7 +520,7 @@ public partial class ImageCacheExtensionsTests
             .WaitForCompletion();
 
         // Act - Clear only keys starting with "image_"
-        cache.ClearImageCache(static key => key.StartsWith("image_", StringComparison.Ordinal))
+        cache.ClearImageCache(static entryName => entryName.StartsWith("image_", StringComparison.Ordinal))
             .WaitForCompletion();
 
         // Assert - Only "other_data" should remain
@@ -545,7 +545,7 @@ public partial class ImageCacheExtensionsTests
             .WaitForCompletion();
 
         // Act - Use pattern that matches nothing
-        cache.ClearImageCache(static key => key.StartsWith("nonexistent_", StringComparison.Ordinal))
+        cache.ClearImageCache(static entryName => entryName.StartsWith("nonexistent_", StringComparison.Ordinal))
             .WaitForCompletion();
 
         // Assert - All data should remain

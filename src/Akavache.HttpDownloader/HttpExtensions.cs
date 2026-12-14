@@ -14,6 +14,10 @@ namespace Akavache;
 #endif
 
 /// <summary>Provides extension methods for handling HTTP operations and stream operations.</summary>
+/// <remarks>
+/// URL-only overloads cache only headerless GET requests. Use an explicit non-secret key partitioned
+/// by identity and representation when caching requests with methods or caller-supplied headers.
+/// </remarks>
 public static class HttpExtensions
 {
     /// <summary>Per-cache HTTP service associations. Thread-safe, does not root the cache.</summary>
@@ -107,9 +111,8 @@ public static class HttpExtensions
             blobCache.DownloadUrl(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, absoluteExpiration);
 
         /// <summary>
-        /// Downloads data from an HTTP URL and inserts the result into the cache.
-        /// If the data is already in the cache, this returns a cached value.
-        /// The URL itself is used as the cache key.
+        /// Downloads data from an HTTP URL. A headerless GET uses the URL cache key;
+        /// other request variants are fetched without caching.
         /// </summary>
         /// <param name="url">The URL to download.</param>
         /// <returns>An observable that emits the data downloaded from the URL.</returns>
@@ -118,9 +121,8 @@ public static class HttpExtensions
             blobCache.DownloadUrlFromString(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
 
         /// <summary>
-        /// Downloads data from an HTTP URL and inserts the result into the cache.
-        /// If the data is already in the cache, this returns a cached value.
-        /// The URL itself is used as the cache key.
+        /// Downloads data from an HTTP URL. A headerless GET uses the URL cache key;
+        /// other request variants are fetched without caching.
         /// </summary>
         /// <param name="url">The URL to download.</param>
         /// <param name="method">The HTTP method to use for the request.</param>
@@ -130,9 +132,8 @@ public static class HttpExtensions
             blobCache.DownloadUrlFromString(url, method, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
 
         /// <summary>
-        /// Downloads data from an HTTP URL and inserts the result into the cache.
-        /// If the data is already in the cache, this returns a cached value.
-        /// The URL itself is used as the cache key.
+        /// Downloads data from an HTTP URL. A headerless GET uses the URL cache key;
+        /// other request variants are fetched without caching.
         /// </summary>
         /// <param name="url">The URL to download.</param>
         /// <param name="method">The HTTP method to use for the request.</param>
@@ -143,9 +144,8 @@ public static class HttpExtensions
             blobCache.DownloadUrlFromString(url, method, headers, false, (DateTimeOffset?)null);
 
         /// <summary>
-        /// Downloads data from an HTTP URL and inserts the result into the cache.
-        /// If the data is already in the cache, this returns a cached value.
-        /// The URL itself is used as the cache key.
+        /// Downloads data from an HTTP URL. A headerless GET uses the URL cache key;
+        /// other request variants are fetched without caching.
         /// </summary>
         /// <param name="url">The URL to download.</param>
         /// <param name="method">The HTTP method to use for the request.</param>
@@ -157,15 +157,14 @@ public static class HttpExtensions
             blobCache.DownloadUrlFromString(url, method, headers, fetchAlways, (DateTimeOffset?)null);
 
         /// <summary>
-        /// Downloads data from an HTTP URL and inserts the result into the cache.
-        /// If the data is already in the cache, this returns a cached value.
-        /// The URL itself is used as the cache key.
+        /// Downloads data from an HTTP URL. A headerless GET uses the URL cache key;
+        /// other request variants are fetched without caching.
         /// </summary>
         /// <param name="url">The URL to download.</param>
         /// <param name="method">The HTTP method to use for the request.</param>
         /// <param name="headers">An optional collection containing HTTP request headers.</param>
         /// <param name="fetchAlways">A value indicating whether to force a web request to always be issued, skipping the cache.</param>
-        /// <param name="absoluteExpiration">An optional expiration date for the cached data.</param>
+        /// <param name="absoluteExpiration">An optional expiration for a cacheable GET.</param>
         /// <returns>An observable that emits the data downloaded from the URL.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> DownloadUrl(string url, HttpMethod? method, IEnumerable<KeyValuePair<string, string>>? headers, bool fetchAlways, DateTimeOffset? absoluteExpiration) =>
@@ -180,9 +179,8 @@ public static class HttpExtensions
             blobCache.DownloadUrlFromString(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, (DateTimeOffset?)null);
 
         /// <summary>
-        /// Download data from an HTTP URL and insert the result into the
-        /// cache. If the data is already in the cache, this returns
-        /// a cached value. The URL itself is used as the key.
+        /// Downloads data from an HTTP URL. A headerless GET uses the URL cache key;
+        /// other request variants are fetched without caching.
         /// </summary>
         /// <param name="url">The URL to download.</param>
         /// <returns>The data downloaded from the URL.</returns>
@@ -191,9 +189,8 @@ public static class HttpExtensions
             blobCache.DownloadUrl(url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
 
         /// <summary>
-        /// Download data from an HTTP URL and insert the result into the
-        /// cache. If the data is already in the cache, this returns
-        /// a cached value. The URL itself is used as the key.
+        /// Downloads data from an HTTP URL. A headerless GET uses the URL cache key;
+        /// other request variants are fetched without caching.
         /// </summary>
         /// <param name="url">The URL to download.</param>
         /// <param name="method">The method.</param>
@@ -203,9 +200,8 @@ public static class HttpExtensions
             blobCache.DownloadUrl(url, method, (IEnumerable<KeyValuePair<string, string>>?)null, false, (DateTimeOffset?)null);
 
         /// <summary>
-        /// Download data from an HTTP URL and insert the result into the
-        /// cache. If the data is already in the cache, this returns
-        /// a cached value. The URL itself is used as the key.
+        /// Downloads data from an HTTP URL. A headerless GET uses the URL cache key;
+        /// other request variants are fetched without caching.
         /// </summary>
         /// <param name="url">The URL to download.</param>
         /// <param name="method">The method.</param>
@@ -216,9 +212,8 @@ public static class HttpExtensions
             blobCache.DownloadUrl(url, method, headers, false, (DateTimeOffset?)null);
 
         /// <summary>
-        /// Download data from an HTTP URL and insert the result into the
-        /// cache. If the data is already in the cache, this returns
-        /// a cached value. The URL itself is used as the key.
+        /// Downloads data from an HTTP URL. A headerless GET uses the URL cache key;
+        /// other request variants are fetched without caching.
         /// </summary>
         /// <param name="url">The URL to download.</param>
         /// <param name="method">The method.</param>
@@ -230,9 +225,8 @@ public static class HttpExtensions
             blobCache.DownloadUrl(url, method, headers, fetchAlways, (DateTimeOffset?)null);
 
         /// <summary>
-        /// Download data from an HTTP URL and insert the result into the
-        /// cache. If the data is already in the cache, this returns
-        /// a cached value. The URL itself is used as the key.
+        /// Downloads data from an HTTP URL. A headerless GET uses the URL cache key;
+        /// other request variants are fetched without caching.
         /// </summary>
         /// <param name="url">The URL to download.</param>
         /// <param name="method">The method.</param>
@@ -424,7 +418,7 @@ public static class HttpExtensions
         /// <param name="method">The HTTP method to use for the request.</param>
         /// <param name="headers">An optional collection containing HTTP request headers.</param>
         /// <param name="fetchAlways">Whether to bypass the cache and always fetch.</param>
-        /// <param name="absoluteExpiration">An optional expiration date for the cached data.</param>
+        /// <param name="absoluteExpiration">An optional expiration for a cacheable GET.</param>
         /// <returns>An observable that emits the downloaded bytes.</returns>
         internal IObservable<byte[]> DownloadUrlFromString(
             string url,
