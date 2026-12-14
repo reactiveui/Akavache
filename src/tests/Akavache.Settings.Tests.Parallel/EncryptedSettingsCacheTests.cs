@@ -19,18 +19,6 @@ namespace Akavache.EncryptedSettings.Tests;
 [Category("Akavache")]
 public class EncryptedSettingsCacheTests
 {
-    /// <summary>Default password used by a number of tests.</summary>
-    private const string DefaultPassword = "test1234";
-
-    /// <summary>Password used by the tests that reopen an encrypted store to check persistence.</summary>
-    private const string PersistencePassword = "test_password";
-
-    /// <summary>The password the wrong-password test writes the secret under.</summary>
-    private const string CorrectPassword = "correct_password";
-
-    /// <summary>The password the wrong-password test then tries to read the secret with.</summary>
-    private const string IncorrectPassword = "wrong_password";
-
     /// <summary>The value that must stay unreadable when the wrong password is supplied.</summary>
     private const string SecretPayload = "Secret Data";
 
@@ -60,6 +48,18 @@ public class EncryptedSettingsCacheTests
 
     /// <summary>The gap between the <c>IntTest</c> values written by successive recreate rounds.</summary>
     private const int RecreateValueStride = 100;
+
+    /// <summary>Default password used by a number of tests.</summary>
+    private static readonly string DefaultPassword = Utility.CreateRandomSecret();
+
+    /// <summary>Password used by the tests that reopen an encrypted store to check persistence.</summary>
+    private static readonly string PersistencePassword = Utility.CreateRandomSecret();
+
+    /// <summary>The password the wrong-password test writes the secret under.</summary>
+    private static readonly string CorrectPassword = Utility.CreateRandomSecret();
+
+    /// <summary>The password the wrong-password test then tries to read the secret with.</summary>
+    private static readonly string IncorrectPassword = Utility.CreateRandomSecret();
 
     /// <summary>The per-test <see cref="AppBuilder"/> instance.</summary>
     private AppBuilder _appBuilder = null!;

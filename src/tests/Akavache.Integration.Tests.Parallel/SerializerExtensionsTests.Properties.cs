@@ -51,15 +51,15 @@ public partial class SerializerExtensionsTests
     public Task RefreshShouldNotCacheTheDefaultOfARejectedValue() =>
         Gen.Int.SampleAsync(async static seed =>
         {
-            const string key = "refresh";
+            const string entryName = "refresh";
             var cached = $"old {seed}";
             var fetched = $"new {seed}";
             using var cache = new InMemoryBlobCache(ImmediateSequencer.Instance, new SystemJsonSerializer());
-            await Assert.That(await RecordingObserver<RxVoid>.RunAsync(cache.InsertObject(key, cached))).IsNull();
+            await Assert.That(await RecordingObserver<RxVoid>.RunAsync(cache.InsertObject(entryName, cached))).IsNull();
             using var pending = new Signal<string>();
             var validations = 0;
             var observer = RecordingObserver<string?>.Attach(cache.GetAndFetchLatest(
-                key,
+                entryName,
                 () => pending,
                 null,
                 null,
@@ -75,7 +75,7 @@ public partial class SerializerExtensionsTests
             await Assert.That(await observer.Completion).IsNull();
             await Assert.That(observer.Items.SequenceEqual([cached, null])).IsTrue();
             await Assert.That(validations).IsEqualTo(1);
-            await Assert.That((await RecordingObserver<string?>.CollectAsync(cache.GetObject<string>(key))).Single()).IsEqualTo(cached);
+            await Assert.That((await RecordingObserver<string?>.CollectAsync(cache.GetObject<string>(entryName))).Single()).IsEqualTo(cached);
         });
 
     /// <summary>Refresh returns the cached value first and updates it only after an accepted fetch.</summary>
@@ -95,7 +95,7 @@ public partial class SerializerExtensionsTests
             string[] sample = [null!, string.Empty, .. keys];
             using var cache = new PropertyKeyCache(sample);
             var result = await RecordingObserver<string>.CollectAsync(cache.GetAllKeysSafe());
-            await Assert.That(result.SequenceEqual(keys.Where(static key => !string.IsNullOrEmpty(key)))).IsTrue();
+            await Assert.That(result.SequenceEqual(keys.Where(static entryName => !string.IsNullOrEmpty(entryName)))).IsTrue();
             await Assert.That(await RecordingObserver<string>.CollectAsync(cache.GetAllKeysSafe<int>())).IsEmpty();
         });
 
@@ -104,19 +104,19 @@ public partial class SerializerExtensionsTests
     /// <returns>A task.</returns>
     private static async Task AssertRefreshAsync((int Seed, bool Cached, bool Fetch, bool Validate, bool Fail, bool Invalidate) sample)
     {
-        const string key = "conditional";
+        const string entryName = "conditional";
         var previous = $"cached {sample.Seed}";
         var fetched = $"fetched {sample.Seed}";
         using var cache = new InMemoryBlobCache(ImmediateSequencer.Instance, new SystemJsonSerializer());
         if (sample.Cached)
         {
-            await Assert.That(await RecordingObserver<RxVoid>.RunAsync(cache.InsertObject(key, previous))).IsNull();
+            await Assert.That(await RecordingObserver<RxVoid>.RunAsync(cache.InsertObject(entryName, previous))).IsNull();
         }
 
         var failure = new InvalidOperationException("fetch failed");
         var calls = 0;
         var result = RecordingObserver<string?>.Attach(cache.GetAndFetchLatest(
-            key,
+            entryName,
             () =>
             {
                 calls++;
@@ -133,7 +133,7 @@ public partial class SerializerExtensionsTests
         await Assert.That(await result.Completion).IsSameReferenceAs(expectedFailure);
         await Assert.That(calls).IsEqualTo(shouldFetch ? 1 : 0);
         await Assert.That(result.Items.SequenceEqual(expected)).IsTrue();
-        var stored = RecordingObserver<string?>.Attach(cache.GetObject<string>(key));
+        var stored = RecordingObserver<string?>.Attach(cache.GetObject<string>(entryName));
         if (expectedStored is null)
         {
             await Assert.That(await stored.Completion).IsTypeOf<KeyNotFoundException>();

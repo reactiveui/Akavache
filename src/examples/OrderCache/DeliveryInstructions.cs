@@ -18,7 +18,7 @@ internal sealed class DeliveryInstructions : HttpMessageHandler
     /// <returns>The cached and refreshed notes.</returns>
     internal static async Task<(string Cached, string Refreshed)> ReadAsync(CancellationToken token)
     {
-        const string Key = "orders/42/delivery";
+        const string EntryName = "orders/42/delivery";
         var address = new Uri("https://dispatch.example/orders/42/delivery");
         using var transport = new DeliveryInstructions();
         using var service = new HttpService();
@@ -27,10 +27,10 @@ internal sealed class DeliveryInstructions : HttpMessageHandler
         using var cache = new InMemoryBlobCache(new SystemJsonSerializer());
         cache.SetHttpService(service);
 
-        _ = await cache.DownloadUrl(Key, address, false, cache.Scheduler.Now.AddHours(1)).ToTask(token);
+        _ = await cache.DownloadUrl(EntryName, address, false, cache.Scheduler.Now.AddHours(1)).ToTask(token);
         transport.Note = "Signature required.";
-        var cached = await cache.DownloadUrl(Key, address).ToTask(token);
-        var refreshed = await cache.DownloadUrl(Key, address, fetchAlways: true).ToTask(token);
+        var cached = await cache.DownloadUrl(EntryName, address).ToTask(token);
+        var refreshed = await cache.DownloadUrl(EntryName, address, fetchAlways: true).ToTask(token);
         return (Encoding.UTF8.GetString(cached), Encoding.UTF8.GetString(refreshed));
     }
 

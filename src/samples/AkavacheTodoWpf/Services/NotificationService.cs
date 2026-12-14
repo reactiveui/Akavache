@@ -166,17 +166,16 @@ public class NotificationService : ReactiveObject, IDisposable
 
     /// <summary>Sends a WPF notification for a specific todo item.</summary>
     /// <param name="todo">The todo item.</param>
-    /// <param name="message">The notification message.</param>
     /// <returns>Observable unit.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IObservable<RxVoid> SendNotification(TodoItem todo, string message) =>
+    public IObservable<RxVoid> SendNotification(TodoItem todo) =>
         Signal.FromAsync(async () =>
         {
             await Application.Current.Dispatcher.InvokeAsync(() =>
 {
     // Show WPF MessageBox or system notification
 _ = MessageBox.Show(
-message,
+GetNotificationMessage(todo),
 "Todo Reminder",
 MessageBoxButton.OK,
 MessageBoxImage.Information);
@@ -194,7 +193,7 @@ _reminderSubject.OnNext(todo);
             .SelectMany(todos => todos is null || todos.Count == 0
                 ? Signal.Return(RxVoid.Default)
                 : todos.ToObservable()
-                    .SelectMany(todo => SendNotification(todo, GetNotificationMessage(todo)))
+                    .SelectMany(SendNotification)
                     .DefaultIfEmpty(RxVoid.Default)
                     .Take(1));
 

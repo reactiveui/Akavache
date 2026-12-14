@@ -298,15 +298,15 @@ public class ImageExtensionsTests
                 imageData[i] = (byte)(i % ByteValueRange);
             }
 
-            const string key = "test_image";
+            const string entryName = "test_image";
 
             try
             {
                 // Insert image data
-                cache.Insert(key, imageData).WaitForCompletion();
+                cache.Insert(entryName, imageData).WaitForCompletion();
 
                 // Act
-                var loadedData = cache.LoadImageBytes(key).SubscribeGetValue();
+                var loadedData = cache.LoadImageBytes(entryName).SubscribeGetValue();
 
                 // Assert
                 await Assert.That(loadedData).IsEqualTo(imageData);
@@ -622,11 +622,11 @@ public class ImageExtensionsTests
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         try
         {
-            const string key = "too_small";
+            const string entryName = "too_small";
             var tinyData = new byte[32];
-            cache.Insert(key, tinyData).WaitForCompletion();
+            cache.Insert(entryName, tinyData).WaitForCompletion();
 
-            var error = cache.LoadImageBytes(key).SubscribeGetError();
+            var error = cache.LoadImageBytes(entryName).SubscribeGetError();
             await Assert.That(error).IsTypeOf<InvalidOperationException>();
         }
         finally
@@ -643,10 +643,10 @@ public class ImageExtensionsTests
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         try
         {
-            const string key = "empty";
-            cache.Insert(key, []).WaitForCompletion();
+            const string entryName = "empty";
+            cache.Insert(entryName, []).WaitForCompletion();
 
-            var error = cache.LoadImageBytes(key).SubscribeGetError();
+            var error = cache.LoadImageBytes(entryName).SubscribeGetError();
             await Assert.That(error).IsTypeOf<InvalidOperationException>();
         }
         finally
@@ -717,13 +717,13 @@ public class ImageExtensionsTests
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         try
         {
-            const string key = "my-key";
+            const string entryName = "my-key";
             const string url = "http://example.com/with-key-string.png";
             var imageData = CreateImageData(LargeSampleImageByteCount);
-            cache.Insert(key, imageData, TimeProvider.System.GetLocalNow().AddMinutes(CacheEntryLifetimeMinutes))
+            cache.Insert(entryName, imageData, TimeProvider.System.GetLocalNow().AddMinutes(CacheEntryLifetimeMinutes))
                 .WaitForCompletion();
 
-            var result = cache.LoadImageBytesFromUrl(key, url).SubscribeGetValue();
+            var result = cache.LoadImageBytesFromUrl(entryName, url).SubscribeGetValue();
 
             await Assert.That(result).IsEqualTo(imageData);
         }
@@ -741,13 +741,13 @@ public class ImageExtensionsTests
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         try
         {
-            const string key = "my-uri-key";
+            const string entryName = "my-uri-key";
             Uri uri = new("http://example.com/with-key-uri.png");
             var imageData = CreateImageData(LargeSampleImageByteCount);
-            cache.Insert(key, imageData, TimeProvider.System.GetLocalNow().AddMinutes(CacheEntryLifetimeMinutes))
+            cache.Insert(entryName, imageData, TimeProvider.System.GetLocalNow().AddMinutes(CacheEntryLifetimeMinutes))
                 .WaitForCompletion();
 
-            var result = cache.LoadImageBytesFromUrl(key, uri).SubscribeGetValue();
+            var result = cache.LoadImageBytesFromUrl(entryName, uri).SubscribeGetValue();
 
             await Assert.That(result).IsEqualTo(imageData);
         }
@@ -967,11 +967,11 @@ public class ImageExtensionsTests
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         try
         {
-            const string key = "img-key";
+            const string entryName = "img-key";
             var bytes = CreateImageData(SampleImageByteCount);
-            cache.Insert(key, bytes).WaitForCompletion();
+            cache.Insert(entryName, bytes).WaitForCompletion();
 
-            var result = cache.LoadImageBytesFromUrl(key, UnreachableImageUrl).SubscribeGetValue();
+            var result = cache.LoadImageBytesFromUrl(entryName, UnreachableImageUrl).SubscribeGetValue();
             await Assert.That(result).IsEquivalentTo(bytes);
         }
         finally
@@ -991,11 +991,11 @@ public class ImageExtensionsTests
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         try
         {
-            const string key = "img-key";
+            const string entryName = "img-key";
             var bytes = CreateImageData(SampleImageByteCount);
-            cache.Insert(key, bytes).WaitForCompletion();
+            cache.Insert(entryName, bytes).WaitForCompletion();
 
-            var result = cache.LoadImageBytesFromUrl(key, new Uri(UnreachableImageUrl))
+            var result = cache.LoadImageBytesFromUrl(entryName, new Uri(UnreachableImageUrl))
                 .SubscribeGetValue();
             await Assert.That(result).IsEquivalentTo(bytes);
         }

@@ -332,15 +332,15 @@ public partial class SerializerExtensionsTests
         var cache = CreateCache();
         try
         {
-            const string key = "expiry_retained";
+            const string entryName = "expiry_retained";
             UserObject cached = new() { Name = CachedName, Bio = "B", Blog = "Bl" };
-            _ = SerializerExtensions.InsertObject(cache, key, cached).Subscribe();
+            _ = SerializerExtensions.InsertObject(cache, entryName, cached).Subscribe();
 
             Exception? caught = null;
             try
             {
                 await cache.GetAndFetchLatest(
-                        key,
+                        entryName,
                         static () => Signal.Throw<UserObject>(new InvalidOperationException("expiring fetch boom")),
                         fetchPredicate: null,
                         absoluteExpiration: TimeProvider.System.GetUtcNow().AddHours(1)).Do(static _ => { }).LastOrDefaultAsync();
@@ -354,7 +354,7 @@ public partial class SerializerExtensionsTests
 
             // The overload defaults shouldInvalidateOnError to false, so the entry survives.
             UserObject? stillThere = null;
-            _ = cache.GetObject<UserObject>(key).Subscribe(v => stillThere = v);
+            _ = cache.GetObject<UserObject>(entryName).Subscribe(v => stillThere = v);
             await Assert.That(stillThere).IsNotNull();
             await Assert.That(stillThere!.Name).IsEqualTo(CachedName);
         }
@@ -376,7 +376,7 @@ public partial class SerializerExtensionsTests
         var cache = CreateCache();
         try
         {
-            const string key = "task_predicate";
+            const string entryName = "task_predicate";
             UserObject latest = new() { Name = LatestUserName, Bio = "B", Blog = "Bl" };
             var fetchCount = 0;
             var fetchFunc = () =>
@@ -387,19 +387,19 @@ public partial class SerializerExtensionsTests
 
             // Nothing is cached, so there is no timestamp for the predicate to judge and the fetch runs anyway.
             List<UserObject?> firstPass = [];
-            await cache.GetAndFetchLatest(key, fetchFunc, fetchPredicate: static _ => false).Do(firstPass.Add).LastOrDefaultAsync();
+            await cache.GetAndFetchLatest(entryName, fetchFunc, fetchPredicate: static _ => false).Do(firstPass.Add).LastOrDefaultAsync();
 
             await Assert.That(firstPass).Count().IsEqualTo(1);
 
             // No cacheValidationPredicate was supplied, so the fetched value was written to the cache.
             UserObject? cachedNow = null;
-            _ = cache.GetObject<UserObject>(key).Subscribe(v => cachedNow = v);
+            _ = cache.GetObject<UserObject>(entryName).Subscribe(v => cachedNow = v);
             await Assert.That(cachedNow).IsNotNull();
             await Assert.That(cachedNow!.Name).IsEqualTo(LatestUserName);
 
             // Now there is a timestamp, the predicate declares it fresh and no second fetch happens.
             List<UserObject?> secondPass = [];
-            await cache.GetAndFetchLatest(key, fetchFunc, fetchPredicate: static _ => false).Do(secondPass.Add).LastOrDefaultAsync();
+            await cache.GetAndFetchLatest(entryName, fetchFunc, fetchPredicate: static _ => false).Do(secondPass.Add).LastOrDefaultAsync();
 
             using (Assert.Multiple())
             {
@@ -427,13 +427,13 @@ public partial class SerializerExtensionsTests
         var cache = CreateCache();
         try
         {
-            const string key = "task_expiry";
+            const string entryName = "task_expiry";
             UserObject latest = new() { Name = LatestUserName, Bio = "B", Blog = "Bl" };
             var expiration = TimeProvider.System.GetUtcNow().AddHours(1);
 
             List<UserObject?> fetched = [];
             await cache.GetAndFetchLatest(
-                    key,
+                    entryName,
                     () => Task.FromResult(latest),
                     fetchPredicate: null,
                     absoluteExpiration: expiration).Do(fetched.Add).LastOrDefaultAsync();
@@ -442,7 +442,7 @@ public partial class SerializerExtensionsTests
 
             // No cacheValidationPredicate was supplied, so the fetched value was written to the cache.
             UserObject? cachedNow = null;
-            _ = cache.GetObject<UserObject>(key).Subscribe(v => cachedNow = v);
+            _ = cache.GetObject<UserObject>(entryName).Subscribe(v => cachedNow = v);
             await Assert.That(cachedNow).IsNotNull();
             await Assert.That(cachedNow!.Name).IsEqualTo(LatestUserName);
 
@@ -450,7 +450,7 @@ public partial class SerializerExtensionsTests
             try
             {
                 await cache.GetAndFetchLatest(
-                        key,
+                        entryName,
                         static () => Task.FromException<UserObject>(new InvalidOperationException("task fetch boom")),
                         fetchPredicate: null,
                         absoluteExpiration: expiration).Do(static _ => { }).LastOrDefaultAsync();
@@ -464,7 +464,7 @@ public partial class SerializerExtensionsTests
 
             // The overload defaults shouldInvalidateOnError to false, so the entry survives.
             UserObject? stillThere = null;
-            _ = cache.GetObject<UserObject>(key).Subscribe(v => stillThere = v);
+            _ = cache.GetObject<UserObject>(entryName).Subscribe(v => stillThere = v);
             await Assert.That(stillThere).IsNotNull();
             await Assert.That(stillThere!.Name).IsEqualTo(LatestUserName);
         }

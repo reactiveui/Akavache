@@ -38,19 +38,19 @@ public class UpdateExpirationTests : IDisposable
             using var fixture = CreateBlobCache(path, serializer);
 
             // Arrange
-            const string key = "test-key";
+            const string entryName = "test-key";
             const string originalData = "test-value";
             var originalExpiration = TimeProvider.System.GetLocalNow().Add(OriginalExpiration);
             var newExpiration = TimeProvider.System.GetLocalNow().Add(UpdatedExpiration);
 
             // Insert the data with initial expiration
-            fixture.InsertObject(key, originalData, originalExpiration).WaitForCompletion();
+            fixture.InsertObject(entryName, originalData, originalExpiration).WaitForCompletion();
 
             // Act - Update the expiration
-            fixture.UpdateExpiration(key, newExpiration).WaitForCompletion();
+            fixture.UpdateExpiration(entryName, newExpiration).WaitForCompletion();
 
             // Assert - Verify the data is still there and retrievable
-            var retrievedData = fixture.GetObject<string>(key).WaitForValue();
+            var retrievedData = fixture.GetObject<string>(entryName).WaitForValue();
             await Assert.That(retrievedData).IsEqualTo(originalData);
         }
     }
@@ -72,19 +72,19 @@ public class UpdateExpirationTests : IDisposable
             using var fixture = CreateBlobCache(path, serializer);
 
             // Arrange
-            const string key = "test-key";
+            const string entryName = "test-key";
             const string originalData = "test-value";
             var originalExpiration = TimeProvider.System.GetLocalNow().Add(OriginalExpiration);
             var newExpiration = TimeProvider.System.GetLocalNow().Add(UpdatedExpiration);
 
             // Insert the data with initial expiration
-            fixture.InsertObject(key, originalData, originalExpiration).WaitForCompletion();
+            fixture.InsertObject(entryName, originalData, originalExpiration).WaitForCompletion();
 
             // Act - Update the expiration with type filtering
-            fixture.UpdateExpiration(key, typeof(string), newExpiration).WaitForCompletion();
+            fixture.UpdateExpiration(entryName, typeof(string), newExpiration).WaitForCompletion();
 
             // Assert - Verify the data is still there and retrievable
-            var retrievedData = fixture.GetObject<string>(key).WaitForValue();
+            var retrievedData = fixture.GetObject<string>(entryName).WaitForValue();
             await Assert.That(retrievedData).IsEqualTo(originalData);
         }
     }
@@ -146,19 +146,19 @@ public class UpdateExpirationTests : IDisposable
             using var fixture = CreateBlobCache(path, serializer);
 
             // Arrange
-            const string key = "test-key";
+            const string entryName = "test-key";
             const string originalData = "test-value";
             var originalExpiration = TimeProvider.System.GetLocalNow().Add(OriginalExpiration);
             var extensionTime = TimeSpan.FromHours(1);
 
             // Insert the data with initial expiration
-            fixture.InsertObject(key, originalData, originalExpiration).WaitForCompletion();
+            fixture.InsertObject(entryName, originalData, originalExpiration).WaitForCompletion();
 
             // Act - Update the expiration using relative time extension
-            fixture.UpdateExpiration(key, extensionTime).WaitForCompletion();
+            fixture.UpdateExpiration(entryName, extensionTime).WaitForCompletion();
 
             // Assert - Verify the data is still there and retrievable
-            var retrievedData = fixture.GetObject<string>(key).WaitForValue();
+            var retrievedData = fixture.GetObject<string>(entryName).WaitForValue();
             await Assert.That(retrievedData).IsEqualTo(originalData);
         }
     }
@@ -209,18 +209,18 @@ public class UpdateExpirationTests : IDisposable
             using var fixture = CreateBlobCache(path, serializer);
 
             // Arrange
-            const string key = "test-key";
+            const string entryName = "test-key";
             const string originalData = "test-value";
             var originalExpiration = TimeProvider.System.GetLocalNow().Add(OriginalExpiration);
 
             // Insert the data with initial expiration
-            fixture.InsertObject(key, originalData, originalExpiration).WaitForCompletion();
+            fixture.InsertObject(entryName, originalData, originalExpiration).WaitForCompletion();
 
             // Act - Remove expiration by setting to null
-            fixture.UpdateExpiration(key, null).WaitForCompletion();
+            fixture.UpdateExpiration(entryName, null).WaitForCompletion();
 
             // Assert - Verify the data is still there and retrievable
-            var retrievedData = fixture.GetObject<string>(key).WaitForValue();
+            var retrievedData = fixture.GetObject<string>(entryName).WaitForValue();
             await Assert.That(retrievedData).IsEqualTo(originalData);
         }
     }
@@ -240,12 +240,12 @@ public class UpdateExpirationTests : IDisposable
         {
             using var fixture = CreateBlobCache(path, serializer);
 
-            const string key = "typed-null-exp-key";
-            fixture.InsertObject(key, "value", TimeProvider.System.GetLocalNow().Add(OriginalExpiration)).WaitForCompletion();
+            const string entryName = "typed-null-exp-key";
+            fixture.InsertObject(entryName, "value", TimeProvider.System.GetLocalNow().Add(OriginalExpiration)).WaitForCompletion();
 
-            fixture.UpdateExpiration(key, typeof(string), null).WaitForCompletion();
+            fixture.UpdateExpiration(entryName, typeof(string), null).WaitForCompletion();
 
-            var value = fixture.GetObject<string>(key).WaitForValue();
+            var value = fixture.GetObject<string>(entryName).WaitForValue();
             await Assert.That(value).IsEqualTo("value");
         }
     }

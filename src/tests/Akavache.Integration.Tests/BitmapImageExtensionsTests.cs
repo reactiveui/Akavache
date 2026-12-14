@@ -366,14 +366,14 @@ public class BitmapImageExtensionsTests
         // Arrange
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         MockBitmap mockBitmap = new();
-        const string key = "test_image";
+        const string entryName = "test_image";
 
         // Act - Save image (should serialize the bitmap data)
-        cache.SaveImage(key, mockBitmap)
+        cache.SaveImage(entryName, mockBitmap)
             .WaitForCompletion();
 
         // Act - Load image (should deserialize and recreate bitmap)
-        var loadedBitmap = cache.LoadImage(key)
+        var loadedBitmap = cache.LoadImage(entryName)
             .SubscribeGetValue();
 
         // Assert
@@ -455,14 +455,14 @@ public class BitmapImageExtensionsTests
             validImageData[i] = (byte)(i % ByteValueRange);
         }
 
-        const string key = "dimension_test_image";
+        const string entryName = "dimension_test_image";
 
         // Insert valid image data
-        cache.Insert(key, validImageData)
+        cache.Insert(entryName, validImageData)
             .WaitForCompletion();
 
         // Act - Load with dimensions
-        var loadedBitmap = cache.LoadImage(key, DesiredWidthPixels, DesiredHeightPixels)
+        var loadedBitmap = cache.LoadImage(entryName, DesiredWidthPixels, DesiredHeightPixels)
             .SubscribeGetValue();
 
         // Assert
@@ -477,11 +477,11 @@ public class BitmapImageExtensionsTests
         // Arrange
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         MockBitmap mockBitmap = new();
-        const string key = "expiring_image";
+        const string entryName = "expiring_image";
         var expiration = TimeProvider.System.GetLocalNow().AddMinutes(ImageExpirationMinutes);
 
         // Act
-        _ = cache.SaveImage(key, mockBitmap, expiration)
+        _ = cache.SaveImage(entryName, mockBitmap, expiration)
             .SubscribeGetValue();
     }
 
@@ -539,13 +539,13 @@ public class BitmapImageExtensionsTests
     public async Task LoadImageFromUrlWithKeyAndStringShouldReturnBitmapFromCachedData()
     {
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
-        const string key = "custom_key_string";
+        const string entryName = "custom_key_string";
         const string url = "http://example.com/keyed_string_url.png";
         var imageData = CreateValidImageBytes();
 
-        cache.Insert(key, imageData).WaitForCompletion();
+        cache.Insert(entryName, imageData).WaitForCompletion();
 
-        var loaded = cache.LoadImageFromUrl(key, url).SubscribeGetValue();
+        var loaded = cache.LoadImageFromUrl(entryName, url).SubscribeGetValue();
 
         await Assert.That(loaded).IsNotNull();
     }
@@ -559,13 +559,13 @@ public class BitmapImageExtensionsTests
     public async Task LoadImageFromUrlWithKeyAndUriShouldReturnBitmapFromCachedData()
     {
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
-        const string key = "custom_key_uri";
+        const string entryName = "custom_key_uri";
         Uri uri = new("http://example.com/keyed_uri.png");
         var imageData = CreateValidImageBytes();
 
-        cache.Insert(key, imageData).WaitForCompletion();
+        cache.Insert(entryName, imageData).WaitForCompletion();
 
-        var loaded = cache.LoadImageFromUrl(key, uri).SubscribeGetValue();
+        var loaded = cache.LoadImageFromUrl(entryName, uri).SubscribeGetValue();
 
         await Assert.That(loaded).IsNotNull();
     }
@@ -628,12 +628,12 @@ public class BitmapImageExtensionsTests
     public async Task LoadImageFromUrlKeyStringWithEveryArgumentShouldReturnBitmapFromCachedData()
     {
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
-        const string key = "every_argument_key";
+        const string entryName = "every_argument_key";
         const string url = "http://example.com/every_argument_keyed.png";
 
-        cache.Insert(key, CreateValidImageBytes()).WaitForCompletion();
+        cache.Insert(entryName, CreateValidImageBytes()).WaitForCompletion();
 
-        var loaded = cache.LoadImageFromUrl(key, url, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null).SubscribeGetValue();
+        var loaded = cache.LoadImageFromUrl(entryName, url, false, ForwardedWidthPixels, ForwardedHeightPixels, (DateTimeOffset?)null).SubscribeGetValue();
 
         await Assert.That(loaded).IsNotNull();
     }
@@ -670,11 +670,11 @@ public class BitmapImageExtensionsTests
         BitmapLoader.Current = new NullReturningBitmapLoader();
 
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
-        const string key = "null_bitmap_key";
+        const string entryName = "null_bitmap_key";
 
-        cache.Insert(key, CreateValidImageBytes()).WaitForCompletion();
+        cache.Insert(entryName, CreateValidImageBytes()).WaitForCompletion();
 
-        var error = cache.LoadImage(key).SubscribeGetError();
+        var error = cache.LoadImage(entryName).SubscribeGetError();
         await Assert.That(error).IsTypeOf<IOException>();
     }
 
@@ -831,13 +831,13 @@ public class BitmapImageExtensionsTests
     public async Task LoadImageAtWidthShouldDecodeCachedBytesAtNativeHeight()
     {
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
-        const string key = "width_only_image";
-        cache.Insert(key, CreateValidImageBytes()).WaitForCompletion();
+        const string entryName = "width_only_image";
+        cache.Insert(entryName, CreateValidImageBytes()).WaitForCompletion();
 
         CapturingBitmapLoader loader = new();
         BitmapLoader.Current = loader;
 
-        var loaded = cache.LoadImage(key, ForwardedWidthPixels).SubscribeGetValue();
+        var loaded = cache.LoadImage(entryName, ForwardedWidthPixels).SubscribeGetValue();
 
         using (Assert.Multiple())
         {
@@ -1002,11 +1002,11 @@ public class BitmapImageExtensionsTests
     [Test]
     public async Task LoadImageFromUrlWithKeyAndFetchAlwaysShouldDecodeAtNativeSize(bool fetchAlways, int expectedByteLength)
     {
-        const string key = "keyed_fetch_always_string";
+        const string entryName = "keyed_fetch_always_string";
         const string url = "http://example.com/keyed_fetch_always_string.png";
-        using var fixture = CreateSeededImageFixture(key);
+        using var fixture = CreateSeededImageFixture(entryName);
 
-        var loaded = fixture.Cache.LoadImageFromUrl(key, url, fetchAlways).SubscribeGetValue();
+        var loaded = fixture.Cache.LoadImageFromUrl(entryName, url, fetchAlways).SubscribeGetValue();
 
         using (Assert.Multiple())
         {
@@ -1032,11 +1032,11 @@ public class BitmapImageExtensionsTests
     [Test]
     public async Task LoadImageFromUrlWithKeyAtWidthShouldDecodeCachedBytesAtNativeHeight()
     {
-        const string key = "keyed_width_only_string";
+        const string entryName = "keyed_width_only_string";
         const string url = "http://example.com/keyed_width_only_string.png";
-        using var fixture = CreateSeededImageFixture(key);
+        using var fixture = CreateSeededImageFixture(entryName);
 
-        var loaded = fixture.Cache.LoadImageFromUrl(key, url, false, ForwardedWidthPixels)
+        var loaded = fixture.Cache.LoadImageFromUrl(entryName, url, false, ForwardedWidthPixels)
             .SubscribeGetValue();
 
         using (Assert.Multiple())
@@ -1062,12 +1062,12 @@ public class BitmapImageExtensionsTests
     [Test]
     public async Task LoadImageFromUrlWithKeyAtSizeShouldDecodeCachedBytesWithoutAnExpiration()
     {
-        const string key = "keyed_sized_string";
+        const string entryName = "keyed_sized_string";
         const string url = "http://example.com/keyed_sized_string.png";
-        using var fixture = CreateSeededImageFixture(key);
+        using var fixture = CreateSeededImageFixture(entryName);
 
         var loaded = fixture.Cache
-            .LoadImageFromUrl(key, url, false, ForwardedWidthPixels, ForwardedHeightPixels)
+            .LoadImageFromUrl(entryName, url, false, ForwardedWidthPixels, ForwardedHeightPixels)
             .SubscribeGetValue();
 
         using (Assert.Multiple())
@@ -1093,11 +1093,11 @@ public class BitmapImageExtensionsTests
     [Test]
     public async Task LoadImageFromUrlWithKeyAndUriAndFetchAlwaysShouldDecodeAtNativeSize(bool fetchAlways, int expectedByteLength)
     {
-        const string key = "keyed_fetch_always_uri";
+        const string entryName = "keyed_fetch_always_uri";
         Uri imageUrl = new("http://example.com/keyed_fetch_always_uri.png");
-        using var fixture = CreateSeededImageFixture(key);
+        using var fixture = CreateSeededImageFixture(entryName);
 
-        var loaded = fixture.Cache.LoadImageFromUrl(key, imageUrl, fetchAlways).SubscribeGetValue();
+        var loaded = fixture.Cache.LoadImageFromUrl(entryName, imageUrl, fetchAlways).SubscribeGetValue();
 
         using (Assert.Multiple())
         {
@@ -1119,11 +1119,11 @@ public class BitmapImageExtensionsTests
     [Test]
     public async Task LoadImageFromUrlWithKeyAndUriAtWidthShouldDecodeCachedBytesAtNativeHeight()
     {
-        const string key = "keyed_width_only_uri";
+        const string entryName = "keyed_width_only_uri";
         Uri imageUrl = new("http://example.com/keyed_width_only_uri.png");
-        using var fixture = CreateSeededImageFixture(key);
+        using var fixture = CreateSeededImageFixture(entryName);
 
-        var loaded = fixture.Cache.LoadImageFromUrl(key, imageUrl, false, ForwardedWidthPixels).SubscribeGetValue();
+        var loaded = fixture.Cache.LoadImageFromUrl(entryName, imageUrl, false, ForwardedWidthPixels).SubscribeGetValue();
 
         using (Assert.Multiple())
         {
@@ -1144,11 +1144,11 @@ public class BitmapImageExtensionsTests
     [Test]
     public async Task LoadImageFromUrlWithKeyAndUriAtSizeShouldDecodeCachedBytesWithoutAnExpiration()
     {
-        const string key = "keyed_sized_uri";
+        const string entryName = "keyed_sized_uri";
         Uri imageUrl = new("http://example.com/keyed_sized_uri.png");
-        using var fixture = CreateSeededImageFixture(key);
+        using var fixture = CreateSeededImageFixture(entryName);
 
-        var loaded = fixture.Cache.LoadImageFromUrl(key, imageUrl, false, ForwardedWidthPixels, ForwardedHeightPixels)
+        var loaded = fixture.Cache.LoadImageFromUrl(entryName, imageUrl, false, ForwardedWidthPixels, ForwardedHeightPixels)
             .SubscribeGetValue();
 
         using (Assert.Multiple())
@@ -1163,18 +1163,18 @@ public class BitmapImageExtensionsTests
     }
 
     /// <summary>
-    /// Creates a cache holding one decodable image under <paramref name="key"/>, wired to a
+    /// Creates a cache holding one decodable image under <paramref name="entryName"/>, wired to a
     /// recording HTTP service and a capturing bitmap loader, so what a forwarding overload passed
     /// down can be read back off the loader and the service.
     /// </summary>
-    /// <param name="key">The cache key the seeded image is stored under.</param>
+    /// <param name="entryName">The cache key the seeded image is stored under.</param>
     /// <returns>The fixture owning the cache, the HTTP service and the loader.</returns>
-    private static ImageLoadFixture CreateSeededImageFixture(string key)
+    private static ImageLoadFixture CreateSeededImageFixture(string entryName)
     {
         InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
         CacheBackedHttpService httpService = new();
         cache.SetHttpService(httpService);
-        cache.Insert(key, CreateValidImageBytes()).WaitForCompletion();
+        cache.Insert(entryName, CreateValidImageBytes()).WaitForCompletion();
 
         CapturingBitmapLoader loader = new();
         BitmapLoader.Current = loader;
