@@ -74,7 +74,7 @@ AppBuilder.CreateSplatBuilder()
             "MyApp");
 ```
 
-> **Upgrading:** If an earlier version wrote sensitive values through plain `WithSqliteDefaults()`, treat `Secure.db`, its `-wal` and `-shm` sidecars, and backups as plaintext. Migrate only required values into an encrypted cache, remove the plaintext copies according to your platform's storage and backup policies, and rotate reusable passwords, tokens, and keys.
+> **Upgrading:** If an earlier version wrote sensitive values through plain `WithSqliteDefaults()`, treat `Secure.db`, its `-wal` and `-shm` sidecars, and backups as plaintext. The encrypted provider uses the same file names and cannot open a plaintext database, so move `UserAccount.db`, `LocalMachine.db` and `Secure.db` aside before you switch. Migrate only required values into an encrypted cache, remove the plaintext copies according to your platform's storage and backup policies, and rotate reusable passwords, tokens, and keys.
 
 #### Dependency Injection Registration (for DI containers)
 
@@ -238,17 +238,14 @@ Akavache uses a modular package structure. Choose the packages that match your n
 
 Akavache supports:
 
-- ✅ **.NET Framework 4.7.2** - Windows desktop applications
-- ✅ **.NET Standard 2.0** - Cross-platform libraries
-- ✅ **.NET 8.0** - Modern .NET applications
-- ✅ **.NET 9.0** - Latest .NET applications
-- ✅ **.NET 10.0** - Latest .NET applications
-- ✅ **Mobile Targets** - `net9.0-android`, `net9.0-ios`, `net9.0-maccatalyst`, `net10.0-android`, `net10.0-ios`, `net10.0-maccatalyst`
-- ✅ **Desktop Targets** - `net9.0-windows10.0.19041.0`, `net10.0-windows10.0.19041.0` (WinUI), `net9.0`, `net10.0` (cross-platform)
+- ✅ **.NET Framework 4.7 to 4.8.1** - Windows desktop applications
+- ✅ **.NET 10.0 and .NET 11.0** - Modern .NET applications
+- ✅ **Mobile Targets** - `net10.0` and `net11.0` for `android`, `ios` and `maccatalyst`
+- ✅ **Desktop Targets** - `net10.0-windows10.0.19041.0`, `net11.0-windows10.0.19041.0` (WinUI), `net10.0`, `net11.0` (cross-platform)
 
 ### Serializer Compatibility
 
-| Serializer | .NET Framework 4.7+ | .NET 8.0+ | Mobile | Performance |
+| Serializer | .NET Framework 4.7+ | .NET 10.0+ | Mobile | Performance |
 |------------|------------------------|-------------------|------------|--------|
 | **System.Text.Json** | ✅ Via NuGet | ✅ | ✅ | **Fastest** |
 | **Newtonsoft.Json** | ✅ Built-in | ✅ | ✅ | Compatible |

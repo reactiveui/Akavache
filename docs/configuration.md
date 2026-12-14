@@ -92,7 +92,7 @@ AppBuilder.CreateSplatBuilder()
 - Compliance requirements
 - User credentials or personal information
 
-The password must be non-empty and should come from a platform credential facility or another application-controlled secret source, not source code. Applications upgrading from plain defaults must migrate required values out of plaintext `Secure.db`, remove its database, WAL, SHM, and backup copies, and rotate reusable secrets.
+The password must be non-empty and should come from a platform credential facility or another application-controlled secret source, not source code. The encrypted provider uses the same file names as the plain one and cannot open a plaintext database. Applications upgrading from plain defaults must move `UserAccount.db`, `LocalMachine.db` and `Secure.db` aside first, then migrate required values out of plaintext `Secure.db`, remove its database, WAL, SHM, and backup copies, and rotate reusable secrets.
 
 ### 4. Custom Cache Instances
 

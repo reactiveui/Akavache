@@ -67,7 +67,7 @@ path, so you can scope a run to a single library while iterating.
 ### Platform notes
 
 * Run the script on the OS that can build the frameworks you need:
-  * **Linux** builds `net8.0`+, `net10.0-android`, and — via `EnableWindowsTargeting`
+  * **Linux** builds `net10.0`+, `net10.0-android`, and — via `EnableWindowsTargeting`
     — the .NET Framework and Windows-desktop TFMs. It cannot produce the Apple
     (`-ios` / `-maccatalyst` / `-macos`) baselines.
   * **Windows** builds everything, given the matching workloads. This repo's Apple legs are generated on the dockur

@@ -4,7 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-#if NET6_0_OR_GREATER
+#if NET10_0_OR_GREATER
 using System.Runtime.InteropServices;
 #endif
 using Splat;
@@ -140,7 +140,7 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
             {
                 lock (_lock)
                 {
-#if NET6_0_OR_GREATER
+#if NET10_0_OR_GREATER
                     ref var value = ref CollectionsMarshal.GetValueRefOrAddDefault(_typeIndex, type, out _);
                     value ??= [with(StringComparer.Ordinal)];
 #else
@@ -187,7 +187,7 @@ public class InMemoryBlobCacheBase(ISequencer scheduler, ISerializer? serializer
                 {
                     lock (_lock)
                     {
-#if NET6_0_OR_GREATER
+#if NET10_0_OR_GREATER
                         ref var value = ref CollectionsMarshal.GetValueRefOrAddDefault(_typeIndex, type, out _);
                         value ??= [with(StringComparer.Ordinal)];
 #else

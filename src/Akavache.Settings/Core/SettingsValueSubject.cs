@@ -23,7 +23,7 @@ namespace Akavache.Settings.Core;
 ///   </item>
 ///   <item>
 ///     <description>
-///       Lets us use <c>System.Threading.Lock</c> on net9+ for the synchronization gate,
+///       Lets us use <c>System.Threading.Lock</c> on .NET 10+ for the synchronization gate,
 ///       which is cheaper than monitor-on-object. The standard Subject types are locked
 ///       to the classic monitor path for binary compatibility.
 ///     </description>
@@ -54,9 +54,9 @@ internal sealed class SettingsValueSubject<T> : IObservable<T>, IDisposable
 {
     /// <summary>
     /// Synchronizes every read-modify-write on <see cref="_current"/>, <see cref="_observers"/>,
-    /// and <see cref="_completed"/>. On net9+ this is a first-class
+    /// and <see cref="_completed"/>. On .NET 10+ this is a first-class
     /// <c>System.Threading.Lock</c> which the JIT can inline more aggressively than
-    /// monitor-on-<see cref="object"/>; on older TFMs it degrades to the conventional
+    /// monitor-on-<see cref="object"/>; on .NET Framework it degrades to the conventional
     /// reference-object lock.
     /// </summary>
     private readonly Lock _gate = new();

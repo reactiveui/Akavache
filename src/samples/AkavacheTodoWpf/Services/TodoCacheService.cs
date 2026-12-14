@@ -110,8 +110,8 @@ public static class TodoCacheService
                     return Signal.Return(Array.Empty<string>());
                 });
 
-            var secureKeysObs = Stores.Secure!.GetAllKeys()
-                .ToArray()
+            // The plain SQLite defaults leave the secure cache unset.
+            var secureKeysObs = (Stores.Secure?.GetAllKeys().ToArray() ?? Signal.Return(Array.Empty<string>()))
                 .Timeout(TimeSpan.FromSeconds(CacheQueryTimeoutSeconds))
                 .Catch(static (Exception ex) =>
                 {
@@ -165,16 +165,15 @@ public static class TodoCacheService
             SystemJsonSerializer.SerializeAot(TimeProvider.System.GetLocalNow(), TodoJsonContext.Default.DateTimeOffset),
             typeof(DateTimeOffset));
 
-    /// <summary>Flushes and disposes the four caches opened by the SQLite defaults.</summary>
+    /// <summary>Flushes and disposes the caches opened by the SQLite defaults.</summary>
     /// <param name="token">Cancels the wait for pending writes.</param>
     /// <returns>Completion after closing the stores.</returns>
     internal static async Task FlushAndCloseAsync(CancellationToken token)
     {
         using var account = UserAccount;
         using var local = Stores.LocalMachine!;
-        using var secure = Stores.Secure!;
         using var memory = Stores.InMemory!;
-        await Task.WhenAll(account.Flush().ToTask(token), local.Flush().ToTask(token), secure.Flush().ToTask(token), memory.Flush().ToTask(token));
+        await Task.WhenAll(account.Flush().ToTask(token), local.Flush().ToTask(token), memory.Flush().ToTask(token));
     }
 
     /// <summary>Counts the completed, overdue and due-soon todos in a single pass.</summary>

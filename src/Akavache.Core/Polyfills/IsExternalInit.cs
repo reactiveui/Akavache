@@ -4,7 +4,7 @@
 
 // Polyfill that enables the C# 9+ `init`-only setter (and therefore record types) on
 // target frameworks that don't ship this marker type.
-#if !NET && !NETSTANDARD2_1_OR_GREATER
+#if !NET
 
 using System.ComponentModel;
 using System.Diagnostics;

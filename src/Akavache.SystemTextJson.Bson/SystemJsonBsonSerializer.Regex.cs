@@ -2,7 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-#if !NET7_0_OR_GREATER
+#if !NET10_0_OR_GREATER
 using System.Runtime.CompilerServices;
 #endif
 using System.Text.RegularExpressions;
@@ -15,8 +15,8 @@ namespace Akavache.SystemTextJson;
 
 /// <summary>
 /// Supplies the <c>"Date":(\d{15,})</c> regex that recognises tick-based BSON date fields.
-/// net7+ gets it from the <c>[GeneratedRegex]</c> source generator; older targets, which have
-/// no generator, fall back to a compiled instance built once at type initialisation. Both
+/// .NET 10+ gets it from the <c>[GeneratedRegex]</c> source generator; .NET Framework, which has
+/// no generator for it, falls back to a compiled instance built once at type initialisation. Both
 /// branches match exactly the same pattern.
 /// </summary>
 public partial class SystemJsonBsonSerializer
@@ -24,7 +24,7 @@ public partial class SystemJsonBsonSerializer
     /// <summary>Upper bound on a single date-field match, so a hostile payload cannot stall the scan.</summary>
     private const int DateRegexTimeoutMilliseconds = 1000;
 
-#if NET7_0_OR_GREATER
+#if NET10_0_OR_GREATER
     /// <summary>Gets a regular expression matching tick-based BSON date fields.</summary>
     /// <returns>A regular expression matching tick-based date representations.</returns>
     [GeneratedRegex(

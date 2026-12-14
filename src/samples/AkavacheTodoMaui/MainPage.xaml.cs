@@ -14,10 +14,8 @@ namespace AkavacheTodoMaui;
 public partial class MainPage : ContentPage, IViewFor<MainViewModel>
 {
     /// <summary>Initializes a new instance of the <see cref="MainPage"/> class.</summary>
-#if NET8_0_OR_GREATER
     [RequiresUnreferencedCode("ReactiveObject requires types to be preserved for reflection.")]
     [RequiresDynamicCode("ReactiveObject requires types to be preserved for reflection.")]
-#endif
     public MainPage()
     {
         InitializeComponent();

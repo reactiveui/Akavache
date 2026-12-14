@@ -29,7 +29,7 @@ namespace Akavache.Settings.Core;
 /// The backing subject is our hand-rolled <see cref="SettingsValueSubject{T}"/> rather
 /// than <c>BehaviorSubject&lt;T&gt;</c> from System.Reactive. This is deliberate: the
 /// custom primitive avoids the immutable-observer-list allocation that the standard
-/// Subject types pay, uses <c>System.Threading.Lock</c> on net9+, and skips the error
+/// Subject types pay, uses <c>System.Threading.Lock</c> on .NET 10+, and skips the error
 /// bookkeeping we don't need (cold-load failures are swallowed upstream).
 /// </para>
 /// </remarks>
@@ -46,7 +46,7 @@ internal sealed class SettingsStream<T> : ISettingsStream, IObservable<T>
     /// <summary>Live value + broadcast primitive. One per stream, seeded with the default at construction.</summary>
     private readonly SettingsValueSubject<T> _current;
 
-    /// <summary>Synchronizes lazy construction of <see cref="_coldLoad"/>. Uses <c>System.Threading.Lock</c> on net9+, monitor-on-object on older TFMs.</summary>
+    /// <summary>Synchronizes lazy construction of <see cref="_coldLoad"/>. Uses <c>System.Threading.Lock</c> on .NET 10+, monitor-on-object on .NET Framework.</summary>
     private readonly Lock _gate = new();
 
     /// <summary>Cached single-fire cold-load observable — created on first <c>EnsureLoaded</c>/<c>Subscribe</c> so every subsequent caller sees the same completion.</summary>

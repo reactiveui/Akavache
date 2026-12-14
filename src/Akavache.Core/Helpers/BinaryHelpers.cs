@@ -2,7 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-#if NET6_0_OR_GREATER
+#if NET10_0_OR_GREATER
 using System.Buffers.Binary;
 #endif
 using System.Runtime.CompilerServices;
@@ -21,12 +21,12 @@ namespace Akavache.Helpers;
 /// </summary>
 internal static class BinaryHelpers
 {
-#if !NET6_0_OR_GREATER
+#if !NET10_0_OR_GREATER
     /// <summary>Number of bits shifted per byte when assembling a little-endian value.</summary>
     private const int BitsPerByte = 8;
 #endif
 
-#if NET5_0_OR_GREATER
+#if NET10_0_OR_GREATER
     /// <summary>Gets the ASCII whitespace byte set used by <see cref="StartsWithJsonOpener"/>'s
     /// fast-path span trim — space, tab, LF, CR. Stored as a <c>u8</c> literal so the bytes
     /// live in the assembly's data section, zero runtime allocation.</summary>
@@ -43,7 +43,7 @@ internal static class BinaryHelpers
     /// <returns>The decoded little-endian 32-bit integer.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int ReadInt32LittleEndian(byte[] data, int offset = 0) =>
-#if NET6_0_OR_GREATER
+#if NET10_0_OR_GREATER
         BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(offset));
 #else
         BitConverter.IsLittleEndian
@@ -61,7 +61,7 @@ internal static class BinaryHelpers
     /// <returns>The decoded little-endian 64-bit integer.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static long ReadInt64LittleEndian(byte[] data, int offset = 0) =>
-#if NET6_0_OR_GREATER
+#if NET10_0_OR_GREATER
         BinaryPrimitives.ReadInt64LittleEndian(data.AsSpan(offset));
 #else
         BitConverter.IsLittleEndian
@@ -83,13 +83,13 @@ internal static class BinaryHelpers
             return false;
         }
 
-#if NET5_0_OR_GREATER
+#if NET10_0_OR_GREATER
         // On modern runtimes, MemoryExtensions.TrimStart(ReadOnlySpan<byte>, ReadOnlySpan<byte>)
         // can be vectorised by the JIT. Let the BCL do the whitespace skip in bulk.
         var trimmed = data.AsSpan().TrimStart(AsciiWhitespace);
         return !trimmed.IsEmpty && (trimmed[0] is (byte)'{' or (byte)'[');
 #else
-        // Scalar fallback for net47 / netstandard2.0 targets without span TrimStart(span).
+        // Scalar fallback for .NET Framework targets without span TrimStart(span).
         foreach (var b in data)
         {
             if (b is (byte)' ' or (byte)'\t' or (byte)'\n' or (byte)'\r')
@@ -104,7 +104,7 @@ internal static class BinaryHelpers
 #endif
     }
 
-#if !NET6_0_OR_GREATER
+#if !NET10_0_OR_GREATER
     /// <summary>Assembles a little-endian value from <paramref name="byteCount"/> bytes on a big-endian machine, where <see cref="BitConverter"/> would read them in the wrong order.</summary>
     /// <param name="data">The source byte array.</param>
     /// <param name="offset">The starting offset.</param>

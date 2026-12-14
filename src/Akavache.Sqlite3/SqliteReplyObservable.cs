@@ -54,7 +54,7 @@ internal sealed class SqliteReplyObservable<T> : IObservable<T>
     /// Synchronizes access to the mutable fields below. Producer (worker thread) and
     /// consumer (caller thread) may race on <see cref="Subscribe"/> / <see cref="SetResult"/>
     /// / <see cref="SetError"/>, so every read-modify-write happens under this lock.
-    /// On net9+ this is a first-class <c>System.Threading.Lock</c>.
+    /// On .NET 10+ this is a first-class <c>System.Threading.Lock</c>.
     /// </summary>
     private readonly Lock _gate = new();
 

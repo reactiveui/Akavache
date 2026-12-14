@@ -21,7 +21,8 @@ namespace Akavache.Benchmarks;
 /// comparison captures both backends.
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("SqliteBackendBenchmarks: {BenchmarkSize}")]
-[SimpleJob(RuntimeMoniker.Net90)]
+[SimpleJob(RuntimeMoniker.Net10_0)]
+[SimpleJob(RuntimeMoniker.Net11_0)]
 [MemoryDiagnoser]
 [MarkdownExporterAttribute.GitHub]
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
