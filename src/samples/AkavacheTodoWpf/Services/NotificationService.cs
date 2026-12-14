@@ -193,7 +193,7 @@ _reminderSubject.OnNext(todo);
             .SelectMany(todos => todos is null || todos.Count == 0
                 ? Signal.Return(RxVoid.Default)
                 : todos.ToObservable()
-                    .SelectMany(todo => SendNotification(todo))
+                    .SelectMany(SendNotification)
                     .DefaultIfEmpty(RxVoid.Default)
                     .Take(1));
 
