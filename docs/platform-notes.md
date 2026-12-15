@@ -28,13 +28,15 @@ public static class MauiProgram
             .WithAkavacheCacheDatabase<SystemJsonSerializer>(cacheBuilder =>
                 cacheBuilder.WithApplicationName("MyMauiApp")
                         .WithSqliteProvider()           // REQUIRED: Explicit provider
-                        .WithForcedDateTimeKind(DateTimeKind.Utc)
+                        .UseForcedDateTimeKind(DateTimeKind.Utc)
                         .WithSqliteDefaults());
 
         return builder.Build();
     }
 }
 ```
+
+`UseForcedDateTimeKind` applies to every cache the builder creates: `UserAccount`, `LocalMachine`, `Secure` and `InMemory`.
 
 ### Example Project Configuration
 
@@ -91,7 +93,7 @@ public partial class App : Application
             .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
                 builder.WithApplicationName("MyWpfApp")
                    .WithSqliteProvider()            // REQUIRED: Explicit provider
-                   .WithForcedDateTimeKind(DateTimeKind.Utc)
+                   .UseForcedDateTimeKind(DateTimeKind.Utc)
                    .WithSqliteDefaults());
     }
 }
@@ -292,7 +294,7 @@ AppBuilder.CreateSplatBuilder()
     .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
         builder.WithApplicationName("MyApp")
                .WithSqliteProvider()
-               .WithForcedDateTimeKind(DateTimeKind.Utc)  // Ensures consistency
+               .UseForcedDateTimeKind(DateTimeKind.Utc)  // Ensures consistency
                .WithSqliteDefaults());
 ```
 
