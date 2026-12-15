@@ -226,14 +226,13 @@ public class ModernDto
 
 ### 3. DateTime Handling
 ```csharp
-// Be explicit about DateTime kinds
+// System.Text.Json writes ISO 8601 and reads back the same instant.
+// Prefer DateTimeOffset, or a UTC DateTime, and no extra configuration is needed.
 public class EventDto
 {
-    // Always use UTC for cached DateTime values
-    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
-    
-    // Or use DateTimeOffset for timezone awareness
     public DateTimeOffset OccurredAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 ```
 

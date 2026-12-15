@@ -144,14 +144,9 @@ This fix ensures that mobile platforms (especially iOS) get the correct isolated
 
 ### 5. DateTime Handling
 
-```csharp
-AppBuilder.CreateSplatBuilder()
-    .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
-        builder.WithApplicationName("MyApp")
-               .WithSqliteProvider()
-               .WithSqliteDefaults()
-               .WithDateTimeKind(DateTimeKind.Utc)); // Ensure UTC timestamps
-```
+`SystemJsonSerializer` stores dates as ISO 8601 text and reads back the same instant, so no builder setting is needed. Use `DateTimeOffset`, or a UTC `DateTime`, in your cached types.
+
+`UseForcedDateTimeKind(DateTimeKind.Utc)` is a legacy setting for the Newtonsoft.Json and BSON serializers. `SystemJsonSerializer` ignores it for properties inside your types.
 
 ## Dependency Injection Patterns
 
@@ -274,7 +269,7 @@ var akavacheInstance = AppBuilder.CreateSplatBuilder()
         instance: akavacheInstance =>
         {
             // Configure the instance
-            akavacheInstance.ForcedDateTimeKind = DateTimeKind.Utc;
+            akavacheInstance.SettingsCachePath = "/custom/settings/path";
         });
 ```
 

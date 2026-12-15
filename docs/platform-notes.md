@@ -28,15 +28,12 @@ public static class MauiProgram
             .WithAkavacheCacheDatabase<SystemJsonSerializer>(cacheBuilder =>
                 cacheBuilder.WithApplicationName("MyMauiApp")
                         .WithSqliteProvider()           // REQUIRED: Explicit provider
-                        .UseForcedDateTimeKind(DateTimeKind.Utc)
                         .WithSqliteDefaults());
 
         return builder.Build();
     }
 }
 ```
-
-`UseForcedDateTimeKind` applies to every cache the builder creates: `UserAccount`, `LocalMachine`, `Secure` and `InMemory`.
 
 ### Example Project Configuration
 
@@ -62,7 +59,7 @@ public static class MauiProgram
 ### MAUI-Specific Considerations
 
 - **Initialize early** in `MauiProgram.cs` before any UI components are created
-- **Use UTC DateTimeKind** to avoid timezone issues across platforms
+- **Store `DateTimeOffset` or UTC `DateTime` values** to avoid timezone issues across platforms (see [DateTime Handling](#datetime-handling))
 - **Consider platform differences** in file system access and caching policies
 - **Test thoroughly** on all target platforms as behavior can vary
 
@@ -93,7 +90,6 @@ public partial class App : Application
             .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
                 builder.WithApplicationName("MyWpfApp")
                    .WithSqliteProvider()            // REQUIRED: Explicit provider
-                   .UseForcedDateTimeKind(DateTimeKind.Utc)
                    .WithSqliteDefaults());
     }
 }
@@ -288,15 +284,15 @@ The same applies to any Windows app whose install folder changes on update, such
 ## Cross-Platform Considerations
 
 ### DateTime Handling
+`SystemJsonSerializer` writes dates as ISO 8601 text and reads back the same instant, so a cached value behaves the same on every platform. You do not need to configure anything. Store a `DateTimeOffset`, or a `DateTime` whose `Kind` is `Utc`, in your cached types:
+
 ```csharp
-// Always use UTC for cached DateTime values to avoid timezone issues
-AppBuilder.CreateSplatBuilder()
-    .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
-        builder.WithApplicationName("MyApp")
-               .WithSqliteProvider()
-               .UseForcedDateTimeKind(DateTimeKind.Utc)  // Ensures consistency
-               .WithSqliteDefaults());
+public sealed record SyncState(DateTimeOffset LastSyncedAt, DateTime CreatedUtc);
+
+await CacheDatabase.UserAccount.InsertObject("sync", new SyncState(DateTimeOffset.UtcNow, DateTime.UtcNow));
 ```
+
+`UseForcedDateTimeKind` is a legacy setting. It converts the `DateTimeKind` of values read by the Newtonsoft.Json and BSON serializers, which is only useful if you must read data that older versions saved with the wrong kind. `SystemJsonSerializer` ignores it for properties inside your types, so leave it out of new System.Text.Json apps.
 
 ### File Path Considerations
 ```csharp
@@ -420,7 +416,7 @@ public class PlatformCacheDebugger
 
 1. **Initialize early** in the application lifecycle
 2. **Handle suspension/termination** properly on mobile platforms
-3. **Use UTC DateTimeKind** for cross-platform consistency
+3. **Store `DateTimeOffset` or UTC `DateTime` values** for cross-platform consistency
 4. **Test on all target platforms** - behavior can vary significantly
 5. **Respect platform conventions** for file storage and security
 6. **Monitor platform-specific constraints** like memory and storage limits
