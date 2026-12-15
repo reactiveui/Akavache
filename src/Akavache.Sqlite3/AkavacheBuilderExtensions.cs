@@ -19,9 +19,6 @@ public static class AkavacheBuilderExtensions
     /// <summary>Cache name used for the local machine persistent cache.</summary>
     private const string LocalMachine = "LocalMachine";
 
-    /// <summary>Cache name used for the secure persistent cache.</summary>
-    private const string Secure = "Secure";
-
     /// <summary>Tracks whether the SQLite provider batteries have already been initialized.</summary>
     private static bool? _sqliteProvider;
 
@@ -47,9 +44,13 @@ public static class AkavacheBuilderExtensions
             return builder;
         }
 
-        /// <summary>Configures default SQLite-based caches for all cache types.</summary>
+        /// <summary>Configures default SQLite-based caches for non-sensitive persistent data and an in-memory cache.</summary>
         /// <returns>The builder instance for fluent configuration.</returns>
         /// <exception cref="InvalidOperationException">Thrown when <c>builder.Serializer is null</c>.</exception>
+        /// <remarks>
+        /// The secure cache remains unchanged because this provider does not encrypt data at rest.
+        /// Configure an <see cref="ISecureBlobCache"/> explicitly or use the encrypted SQLite provider.
+        /// </remarks>
         public IAkavacheBuilder WithSqliteDefaults()
         {
             ArgumentExceptionHelper.ThrowIfNull(builder);
@@ -70,11 +71,10 @@ public static class AkavacheBuilderExtensions
                 throw new InvalidOperationException("Application name must be set before configuring SQLite defaults. Call WithApplicationName() first.");
             }
 
-            // Create SQLite caches for persistent storage
+            // Plain SQLite cannot satisfy ISecureBlobCache's encryption-at-rest contract.
             _ = builder.WithUserAccount(UserAccount.CreateSqliteCache(builder))
                    .WithLocalMachine(LocalMachine.CreateSqliteCache(builder))
-                   .WithInMemory()
-                   .WithSecure(new SecureBlobCacheWrapper(Secure.CreateSqliteCache(builder)));
+                   .WithInMemory();
 
             return builder;
         }

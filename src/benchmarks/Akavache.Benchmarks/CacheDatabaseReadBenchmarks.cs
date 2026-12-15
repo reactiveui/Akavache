@@ -14,7 +14,8 @@ namespace Akavache.Benchmarks;
 
 /// <summary> Measures how fast Akavache V11 reads blobs back out of a pre-seeded SQLite-backed cache, sequentially, concurrently and as a single bulk request. </summary>
 [System.Diagnostics.DebuggerDisplay("CacheDatabaseReadBenchmarks: {BenchmarkSize}")]
-[SimpleJob(RuntimeMoniker.Net90)]
+[SimpleJob(RuntimeMoniker.Net10_0)]
+[SimpleJob(RuntimeMoniker.Net11_0)]
 [MemoryDiagnoser]
 [MarkdownExporterAttribute.GitHub]
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]

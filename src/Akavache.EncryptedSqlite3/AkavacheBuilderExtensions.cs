@@ -47,11 +47,12 @@ public static class AkavacheBuilderExtensions
         }
 
         /// <summary>Configures default SQLite-based caches for all cache types.</summary>
-        /// <param name="password">The password.</param>
+        /// <param name="password">The non-empty password used to encrypt the SQLite databases.</param>
         /// <returns>
         /// The builder instance for fluent configuration.
         /// </returns>
         /// <exception cref="ArgumentNullException">builder.</exception>
+        /// <exception cref="ArgumentException"><paramref name="password"/> is empty.</exception>
         /// <exception cref="InvalidOperationException">
         /// No serializer has been registered. Call CacheDatabase.Serializer = new [SerializerType]() before using SQLite defaults.
         /// or

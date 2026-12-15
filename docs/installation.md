@@ -40,14 +40,13 @@ Akavache V11.1 uses a modular package structure. Choose the packages that match 
 
 Akavache V11.1 supports the following target frameworks:
 
-- **.NET Framework 4.7.2** - Full support
-- **.NET Standard 2.0** - Cross-platform compatibility  
-- **.NET 8.0, .NET 9.0** - Modern .NET support
-- **Mobile Targets**:
-  - `net9.0-android` - Android applications
-  - `net9.0-ios` - iOS applications
-  - `net9.0-maccatalyst` - Mac Catalyst applications
-  - `net9.0-windows` - Windows applications (WinUI)
+- **.NET Framework 4.7 to 4.8.1** - Full support
+- **.NET 10.0 and .NET 11.0** - Modern .NET support
+- **Mobile Targets** (.NET 10 and .NET 11):
+  - `net10.0-android`, `net11.0-android` - Android applications
+  - `net10.0-ios`, `net11.0-ios` - iOS applications
+  - `net10.0-maccatalyst`, `net11.0-maccatalyst` - Mac Catalyst applications
+  - `net10.0-windows10.0.19041.0`, `net11.0-windows10.0.19041.0` - Windows applications (WinUI)
 
 ## Installation Scenarios
 
@@ -190,11 +189,8 @@ Ensure your UWP project targets a specific platform (x86, x64, ARM) rather than 
 
 | Framework Target | System.Text.Json | Newtonsoft.Json | Recommended |
 |------------------|-------------------|-----------------|-------------|
-| .NET Framework 4.7+ | ✅ (via NuGet) | ✅ | Either ✅ |
-| .NET Framework 4.7.2+ | ✅ (via NuGet) | ✅ | System.Text.Json ⭐ |
-| .NET Standard 2.0 | ✅ | ✅ | System.Text.Json ⭐ |
-| .NET 8.0+ | ✅ (built-in) | ✅ | System.Text.Json ⭐ |
-| .NET 9.0+ | ✅ (built-in) | ✅ | System.Text.Json ⭐ |
+| .NET Framework 4.7 to 4.8.1 | ✅ (via NuGet) | ✅ | System.Text.Json ⭐ |
+| .NET 10.0+ | ✅ (built-in) | ✅ | System.Text.Json ⭐ |
 | Mobile (iOS/Android) | ✅ | ✅ | System.Text.Json ⭐ |
 | V10.x Migration | ✅ | ✅ (easier) | Newtonsoft.Json (compatibility) |
 

@@ -80,10 +80,10 @@ public class Sqlite3BuilderExtensionsTests
             .Throws<InvalidOperationException>();
     }
 
-    /// <summary>Tests WithSqliteDefaults() creates all SQLite-backed caches on the happy path.</summary>
+    /// <summary>Tests WithSqliteDefaults() creates non-secure defaults and leaves Secure unconfigured.</summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task WithSqliteDefaultsShouldCreateCaches()
+    public async Task WithSqliteDefaultsShouldCreateNonSecureCaches()
     {
         Sqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
         using (Utility.WithEmptyDirectory(out _))
@@ -98,7 +98,7 @@ public class Sqlite3BuilderExtensionsTests
                 await Assert.That(result).IsSameReferenceAs(builder);
                 await Assert.That(builder.UserAccount).IsNotNull();
                 await Assert.That(builder.LocalMachine).IsNotNull();
-                await Assert.That(builder.Secure).IsNotNull();
+                await Assert.That(builder.Secure).IsNull();
                 await Assert.That(builder.InMemory).IsNotNull();
             }
             finally
@@ -113,9 +113,47 @@ public class Sqlite3BuilderExtensionsTests
                     lmDisposable.Dispose();
                 }
 
-                if (builder.Secure is IDisposable sDisposable)
+                if (builder.InMemory is IDisposable imDisposable)
                 {
-                    sDisposable.Dispose();
+                    imDisposable.Dispose();
+                }
+            }
+        }
+    }
+
+    /// <summary>Tests WithSqliteDefaults() preserves a secure cache configured by the caller.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task WithSqliteDefaultsShouldPreserveConfiguredSecureCache()
+    {
+        Sqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
+        using (Utility.WithEmptyDirectory(out _))
+        using (InMemoryBlobCache configuredSecure = new(new SystemJsonSerializer()))
+        {
+            var builder = CacheDatabase.CreateBuilder($"WithConfiguredSecureTest_{Guid.NewGuid():N}")
+                .WithSerializer<SystemJsonSerializer>()
+                .WithSecure(configuredSecure);
+
+            var result = builder.WithSqliteDefaults();
+
+            try
+            {
+                await Assert.That(result).IsSameReferenceAs(builder);
+                await Assert.That(builder.Secure).IsSameReferenceAs(configuredSecure);
+                await Assert.That(builder.UserAccount).IsNotNull();
+                await Assert.That(builder.LocalMachine).IsNotNull();
+                await Assert.That(builder.InMemory).IsNotNull();
+            }
+            finally
+            {
+                if (builder.UserAccount is IDisposable uaDisposable)
+                {
+                    uaDisposable.Dispose();
+                }
+
+                if (builder.LocalMachine is IDisposable lmDisposable)
+                {
+                    lmDisposable.Dispose();
                 }
 
                 if (builder.InMemory is IDisposable imDisposable)

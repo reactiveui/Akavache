@@ -50,7 +50,7 @@ CacheDatabase.Initialize<SystemTextJsonSerializer>(builder =>
           .WithSqliteProvider()
           .WithSqliteDefaults());
 
-// Register platform-specific bitmap loader using Splat (recommended for .NET 8.0+)
+// Register platform-specific bitmap loader using Splat (recommended for .NET 10.0+)
 AppLocator.CurrentMutable.RegisterPlatformBitmapLoader();
 ```
 

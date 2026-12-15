@@ -217,12 +217,12 @@ public class LegacyFileLocationTests
                 applicationName: testAppName,
                 fileLocationOption: FileLocationOption.Legacy);
 
-            // Assert - caches should be initialized
+            // Assert - non-secure defaults should be initialized
             using (Assert.Multiple())
             {
                 await Assert.That(CacheDatabase.UserAccount).IsNotNull();
                 await Assert.That(CacheDatabase.LocalMachine).IsNotNull();
-                await Assert.That(CacheDatabase.Secure).IsNotNull();
+                await Assert.That(CacheDatabase.CurrentInstance!.Secure).IsNull();
                 await Assert.That(CacheDatabase.InMemory).IsNotNull();
             }
         }
@@ -254,12 +254,12 @@ public class LegacyFileLocationTests
                 },
                 applicationName: testAppName);
 
-            // Assert - caches should be initialized and functional
+            // Assert - non-secure defaults should be initialized and functional
             using (Assert.Multiple())
             {
                 await Assert.That(CacheDatabase.UserAccount).IsNotNull();
                 await Assert.That(CacheDatabase.LocalMachine).IsNotNull();
-                await Assert.That(CacheDatabase.Secure).IsNotNull();
+                await Assert.That(CacheDatabase.CurrentInstance!.Secure).IsNull();
                 await Assert.That(CacheDatabase.InMemory).IsNotNull();
             }
         }

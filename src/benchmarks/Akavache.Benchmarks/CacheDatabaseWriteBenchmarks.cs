@@ -14,7 +14,8 @@ namespace Akavache.Benchmarks;
 
 /// <summary> Measures how fast Akavache V11 writes blobs and objects into a SQLite-backed cache, one key at a time, in bulk and with an expiry. </summary>
 [System.Diagnostics.DebuggerDisplay("CacheDatabaseWriteBenchmarks: {BenchmarkSize}")]
-[SimpleJob(RuntimeMoniker.Net90)]
+[SimpleJob(RuntimeMoniker.Net10_0)]
+[SimpleJob(RuntimeMoniker.Net11_0)]
 [MemoryDiagnoser]
 [MarkdownExporterAttribute.GitHub]
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]

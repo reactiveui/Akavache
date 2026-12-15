@@ -62,6 +62,19 @@ public class EncryptedSqlite3BuilderExtensionsTests
         await Assert.That(static () => EncryptedSqlite3.AkavacheBuilderExtensions.WithSqliteDefaults(null!, PlaceholderPassword))
             .Throws<ArgumentNullException>();
 
+    /// <summary>Tests WithSqliteDefaults(password) rejects an empty encryption password.</summary>
+    /// <returns>A task.</returns>
+    [Test]
+    public async Task WithSqliteDefaultsShouldThrowOnEmptyPassword()
+    {
+        EncryptedSqlite3.AkavacheBuilderExtensions.ResetSqliteProviderForTests();
+        var builder = CreateBuilder("WithSqliteDefaultsEmptyPassword")
+            .WithSerializer<SystemJsonSerializer>();
+
+        await Assert.That(() => builder.WithSqliteDefaults(string.Empty))
+            .Throws<ArgumentException>();
+    }
+
     /// <summary>Tests WithSqliteDefaults(password) throws when no serializer is registered.</summary>
     /// <returns>A task.</returns>
     [Test]

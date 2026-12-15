@@ -27,10 +27,9 @@ AppBuilder.CreateSplatBuilder()
 ```
 
 **Best for:**
-- ✅ New projects starting with .NET Framework 4.7+, .NET 8.0+
-- ✅ .NET Standard 2.0+ applications
+- ✅ New projects starting with .NET Framework 4.7+, .NET 10.0+
 - ✅ Performance-critical applications
-- ✅ AOT (Ahead-of-Time) compilation scenarios (.NET 8.0+ only)
+- ✅ AOT (Ahead-of-Time) compilation scenarios (.NET 10.0+ only)
 - ✅ Blazor WebAssembly applications
 - ✅ Microservices and cloud-native applications
 
@@ -68,10 +67,9 @@ AppBuilder.CreateSplatBuilder()
 - ✅ Complex serialization scenarios
 - ✅ Custom converters and advanced JSON features
 - ✅ Migration from V10.x (maintains compatibility)
-- ✅ .NET Standard 2.0+ applications
 
 **Benefits:**
-- **Maximum compatibility** - Works with .NET Framework 4.7+, .NET Standard 2.0, and .NET 8.0+
+- **Maximum compatibility** - Works with .NET Framework 4.7+ and .NET 10.0+
 - **Rich feature set** - Extensive customization options
 - **Proven stability** - Battle-tested in countless applications
 - **Custom converters** - Extensive ecosystem of converters
@@ -88,20 +86,20 @@ AppBuilder.CreateSplatBuilder()
 | **AOT Support** | ⭐⭐⭐⭐⭐ | ❌ |
 | **Feature Richness** | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
 | **Legacy Compatibility** | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| **.NET Framework/Standard/Core** | ⭐⭐⭐⭐⭐ (.NET Framework 4.7+, .NET Standard 2.0+) | ⭐⭐⭐⭐⭐ |
+| **.NET Framework and .NET** | ⭐⭐⭐⭐⭐ (.NET Framework 4.7+, .NET 10.0+) | ⭐⭐⭐⭐⭐ |
 
 ### Use System.Text.Json when:
-- Starting a new project on .NET Framework 4.7+, .NET 8.0+ or .NET Standard 2.0+
+- Starting a new project on .NET Framework 4.7+ or .NET 10.0+
 - Performance is critical
 - Memory usage is a concern
-- Planning to use AOT compilation (.NET 8.0+ only)
+- Planning to use AOT compilation (.NET 10.0+ only)
 - Building microservices or cloud applications
 
 ### Use Newtonsoft.Json when:
 - Migrating from V10.x
 - Need maximum feature richness and customization
 - Using complex custom converters
-- Working with .NET Framework or .NET Standard 2.0 applications that require specific Newtonsoft features
+- Working with .NET Framework applications that require specific Newtonsoft features
 - Have existing Newtonsoft.Json configurations
 - Require specific Newtonsoft.Json features not available in System.Text.Json
 

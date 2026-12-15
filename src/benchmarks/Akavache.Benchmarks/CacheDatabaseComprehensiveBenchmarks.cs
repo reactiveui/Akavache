@@ -4,6 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using Akavache.Sqlite3;
 using Akavache.SystemTextJson;
 using BenchmarkDotNet.Attributes;
@@ -18,7 +19,8 @@ namespace Akavache.Benchmarks;
 /// expiry, bulk access and each of the four built-in caches — against a SQLite-backed store.
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("CacheDatabaseComprehensiveBenchmarks: {BenchmarkSize}")]
-[SimpleJob(RuntimeMoniker.Net90)]
+[SimpleJob(RuntimeMoniker.Net10_0)]
+[SimpleJob(RuntimeMoniker.Net11_0)]
 [MemoryDiagnoser]
 [MarkdownExporterAttribute.GitHub]
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
@@ -26,6 +28,9 @@ namespace Akavache.Benchmarks;
 [RequiresDynamicCode("Measuring the object API requires types to be preserved for serialization.")]
 public class CacheDatabaseComprehensiveBenchmarks
 {
+    /// <summary>The number of random bytes in the encrypted cache's password.</summary>
+    private const int PasswordByteCount = 32;
+
     /// <summary>Message reported when a value read back out of the cache does not match the value that was written.</summary>
     private const string DataIntegrityFailureMessage = "Data integrity check failed";
 
@@ -72,6 +77,12 @@ public class CacheDatabaseComprehensiveBenchmarks
     /// </value>
     public IBlobCache BlobCache { get; set; } = null!;
 
+    /// <summary> Gets or sets the encrypted cache the secure benchmark targets. Assigned by <see cref="GlobalSetup"/>. </summary>
+    /// <value>
+    /// The encrypted cache the secure benchmark targets.
+    /// </value>
+    public ISecureBlobCache SecureCache { get; set; } = null!;
+
     /// <summary> Builds the Akavache V11 instance, creates its SQLite database under a fresh temp directory and pre-generates the working set the benchmarks cycle through. </summary>
     [GlobalSetup]
     public void GlobalSetup() => _ = _appBuilder.WithAkavache<SystemJsonSerializer>(
@@ -86,9 +97,14 @@ public class CacheDatabaseComprehensiveBenchmarks
             _directoryCleanup = Utility.WithEmptyDirectory(out _tempDirectory);
 
             // Create database
-            BlobCache = new SqliteBlobCache(
-                Path.Combine(_tempDirectory, "benchmarks-comprehensive-v11.db"),
-                instance.Serializer ?? throw new InvalidOperationException("The Akavache instance was built without a serializer"));
+            var serializer = instance.Serializer ?? throw new InvalidOperationException("The Akavache instance was built without a serializer");
+            BlobCache = new SqliteBlobCache(Path.Combine(_tempDirectory, "benchmarks-comprehensive-v11.db"), serializer);
+
+            // The plain defaults leave Secure unset, so the secure case has its own encrypted database with a new password each run.
+            SecureCache = new Akavache.EncryptedSqlite3.EncryptedSqliteBlobCache(
+                Path.Combine(_tempDirectory, "benchmarks-secure-v11.db"),
+                Convert.ToHexString(RandomNumberGenerator.GetBytes(PasswordByteCount)),
+                serializer);
 
             // Pre-generate test objects
             _testObjects = [];
@@ -109,6 +125,7 @@ public class CacheDatabaseComprehensiveBenchmarks
     public void GlobalCleanup()
     {
         BlobCache?.Dispose();
+        SecureCache?.Dispose();
         _directoryCleanup?.Dispose();
         CacheDatabase.Shutdown().WaitForCompletion();
     }
@@ -254,14 +271,14 @@ public class CacheDatabaseComprehensiveBenchmarks
         }
     }
 
-    /// <summary> Measures a write-then-read round trip through the built-in Secure cache, so the encryption layer's cost shows up next to the plain caches. </summary>
+    /// <summary> Measures a write-then-read round trip through an encrypted cache, so the encryption layer's cost shows up next to the plain caches. </summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
     /// <exception cref="InvalidOperationException">A value read back did not match the value written.</exception>
     [Benchmark]
     [BenchmarkCategory("Secure")]
     public async Task SecureOperations()
     {
-        var secureCache = CacheDatabase.Secure;
+        var secureCache = SecureCache;
 
         for (var i = 0; i < BenchmarkSize; i++)
         {

@@ -6,7 +6,7 @@
 
 namespace System.Diagnostics.CodeAnalysis;
 
-/// <summary>Polyfill for <c>MemberNotNullAttribute</c> which is only available on .NET 5+.</summary>
+/// <summary>Polyfill for <c>MemberNotNullAttribute</c> which .NET Framework does not ship.</summary>
 [ExcludeFromCodeCoverage]
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property, Inherited = false, AllowMultiple = true)]
 internal sealed class MemberNotNullAttribute : Attribute

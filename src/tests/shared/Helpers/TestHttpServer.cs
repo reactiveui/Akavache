@@ -16,7 +16,7 @@ namespace Akavache.Tests.Helpers;
 /// A simple local HTTP server for testing HTTP functionality without external
 /// dependencies. Built on <see cref="TcpListener"/> rather than
 /// <see cref="HttpListener"/> so that shutdown races in the managed HttpListener
-/// stack can't crash the test host — on .NET 8 Linux, HttpListener's read
+/// stack can't crash the test host — on Linux, HttpListener's read
 /// completion callbacks race with <c>Stop</c>/<c>Close</c> and raise a
 /// <see cref="NullReferenceException"/> from <c>HttpConnection.get_LocalEndPoint</c>
 /// on a ThreadPool worker, which is unhandled and terminates the process.

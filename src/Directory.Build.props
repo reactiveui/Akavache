@@ -150,7 +150,7 @@
     <Using Include="System.Text"/>
   </ItemGroup>
 
-  <!-- Alias Lock to the dedicated System.Threading.Lock on .NET 9+ (faster EnterScope fast path),
+  <!-- Alias Lock to the dedicated System.Threading.Lock on .NET 10+ (faster EnterScope fast path),
        and to a plain object elsewhere (the lock statement falls back to Monitor). Declaration sites
        stay identical across TFMs; only the bound type changes. -->
   <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))">
@@ -161,7 +161,7 @@
   </ItemGroup>
 
   <!-- ArgumentExceptionHelper.ThrowIfNull(...) resolves straight to the runtime's optimized
-       ArgumentNullException.ThrowIfNull on .NET 8.0+, and to the inline ArgumentValidation polyfill on
+       ArgumentNullException.ThrowIfNull on .NET 10.0+, and to the inline ArgumentValidation polyfill on
        older targets. Call sites stay identical across TFMs; only the bound symbol changes. Guards that
        ArgumentNullException does not carry (ThrowIfNullOrWhiteSpace/ThrowIf/EnsureNotNull/...) name
        ArgumentValidation directly; it forwards to the framework throw-helpers where they exist. -->

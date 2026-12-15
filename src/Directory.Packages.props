@@ -6,25 +6,25 @@
   <!-- Version groups for packages that share the same version -->
   <PropertyGroup>
     <SqlitePclRawVersion>3.0.5</SqlitePclRawVersion>
-    <Sqlite3MultipleCiphersVersion>2.7.1</Sqlite3MultipleCiphersVersion>
-    <SplatVersion>22.1.1</SplatVersion>
+    <Sqlite3MultipleCiphersVersion>2.8.0</Sqlite3MultipleCiphersVersion>
+    <SplatVersion>23.1.0</SplatVersion>
     <ReactiveUIVersion>28.1.0</ReactiveUIVersion>
-    <ReactiveUIPrimitivesVersion>10.4.1</ReactiveUIPrimitivesVersion>
-    <TUnitVersion>1.90.6</TUnitVersion>
+    <ReactiveUIPrimitivesVersion>11.1.0</ReactiveUIPrimitivesVersion>
+    <TUnitVersion>1.94.0</TUnitVersion>
     <!-- StyleSharp.Analyzers, PerformanceSharp.Analyzers and SecuritySharp.Analyzers ship from the
          same release pipeline and always share a version. -->
-    <RoslynCommonAnalyzersVersion>5.5.4</RoslynCommonAnalyzersVersion>
+    <RoslynCommonAnalyzersVersion>5.6.1</RoslynCommonAnalyzersVersion>
   </PropertyGroup>
   <Choose>
     <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
       <PropertyGroup>
-        <MicrosoftExtensionsVersion>11.0.0</MicrosoftExtensionsVersion>
-        <MauiVersion>11.0.10</MauiVersion>
+        <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
+        <MauiVersion>11.0.20</MauiVersion>
       </PropertyGroup>
     </When>
     <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))">
       <PropertyGroup>
-        <MicrosoftExtensionsVersion>10.0.15</MicrosoftExtensionsVersion>
+        <MicrosoftExtensionsVersion>10.0.16</MicrosoftExtensionsVersion>
         <MauiVersion>10.0.130</MauiVersion>
       </PropertyGroup>
     </When>
@@ -32,7 +32,7 @@
       <!-- .NET Framework: ReactiveUI.Primitives 10.2 brings System.Threading.Channels 11.0.0, which needs
            Microsoft.Bcl.AsyncInterfaces 11.0.0, so these targets cannot stay on 10.0.x. -->
       <PropertyGroup>
-        <MicrosoftExtensionsVersion>11.0.0</MicrosoftExtensionsVersion>
+        <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
       </PropertyGroup>
     </Otherwise>
   </Choose>
@@ -80,7 +80,7 @@
   </ItemGroup>
   <!-- Benchmark packages -->
   <ItemGroup>
-    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
   </ItemGroup>
   <!-- Sample application packages -->
   <ItemGroup>

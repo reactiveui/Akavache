@@ -60,6 +60,22 @@ AppBuilder.CreateSplatBuilder()
 
 > **Important:** Always call `WithSqliteProvider()` explicitly before `WithSqliteDefaults()`. While `WithSqliteDefaults()` will automatically call `WithSqliteProvider()` if not already initialized (for backward compatibility), this automatic behavior is **deprecated and may be removed in future versions**. Explicit provider initialization is the recommended pattern for forward compatibility with other DI containers.
 
+Plain `Akavache.Sqlite3` defaults configure `UserAccount`, `LocalMachine`, and `InMemory`. They intentionally leave `Secure` unconfigured because ordinary SQLite does not encrypt data at rest. Configure a genuine `ISecureBlobCache` explicitly, or use the encrypted provider with a non-empty password:
+
+```csharp
+using Akavache.EncryptedSqlite3;
+
+var cachePassword = LoadCachePasswordFromSecureStorage();
+
+AppBuilder.CreateSplatBuilder()
+    .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
+        builder.WithEncryptedSqliteProvider()
+               .WithSqliteDefaults(cachePassword),
+            "MyApp");
+```
+
+> **Upgrading:** If an earlier version wrote sensitive values through plain `WithSqliteDefaults()`, treat `Secure.db`, its `-wal` and `-shm` sidecars, and backups as plaintext. The encrypted provider uses the same file names and cannot open a plaintext database, so move `UserAccount.db`, `LocalMachine.db` and `Secure.db` aside before you switch. Migrate only required values into an encrypted cache, remove the plaintext copies according to your platform's storage and backup policies, and rotate reusable passwords, tokens, and keys.
+
 #### Dependency Injection Registration (for DI containers)
 
 ```csharp
@@ -106,11 +122,11 @@ var data = await CacheDatabase.LocalMachine.GetOrFetchObject("api_data",
 
 #### Cache Types
 
-Akavache provides four types of caches:
+An Akavache builder can expose four types of caches:
 
 - **UserAccount**: User settings and preferences that should persist and potentially sync
 - **LocalMachine**: Cached data that can be safely deleted by the system
-- **Secure**: Encrypted storage for sensitive data like credentials and API keys
+- **Secure**: Encrypted storage for sensitive data when an encrypted provider is configured
 - **InMemory**: Temporary storage that doesn't persist between app sessions
 
 ```csharp
@@ -120,7 +136,7 @@ await CacheDatabase.UserAccount.InsertObject("user_settings", settings);
 // API cache (temporary)
 await CacheDatabase.LocalMachine.InsertObject("api_cache", apiData, DateTimeOffset.Now.AddHours(6));
 
-// Sensitive data (encrypted)
+// Sensitive data (encrypted by the configured secure provider)
 await CacheDatabase.Secure.SaveLogin("john.doe", "secretPassword", "myapp.com");
 
 // Session data (in-memory only)
@@ -222,17 +238,14 @@ Akavache uses a modular package structure. Choose the packages that match your n
 
 Akavache supports:
 
-- ✅ **.NET Framework 4.7.2** - Windows desktop applications
-- ✅ **.NET Standard 2.0** - Cross-platform libraries
-- ✅ **.NET 8.0** - Modern .NET applications
-- ✅ **.NET 9.0** - Latest .NET applications
-- ✅ **.NET 10.0** - Latest .NET applications
-- ✅ **Mobile Targets** - `net9.0-android`, `net9.0-ios`, `net9.0-maccatalyst`, `net10.0-android`, `net10.0-ios`, `net10.0-maccatalyst`
-- ✅ **Desktop Targets** - `net9.0-windows10.0.19041.0`, `net10.0-windows10.0.19041.0` (WinUI), `net9.0`, `net10.0` (cross-platform)
+- ✅ **.NET Framework 4.7 to 4.8.1** - Windows desktop applications
+- ✅ **.NET 10.0 and .NET 11.0** - Modern .NET applications
+- ✅ **Mobile Targets** - `net10.0` and `net11.0` for `android`, `ios` and `maccatalyst`
+- ✅ **Desktop Targets** - `net10.0-windows10.0.19041.0`, `net11.0-windows10.0.19041.0` (WinUI), `net10.0`, `net11.0` (cross-platform)
 
 ### Serializer Compatibility
 
-| Serializer | .NET Framework 4.7+ | .NET 8.0+ | Mobile | Performance |
+| Serializer | .NET Framework 4.7+ | .NET 10.0+ | Mobile | Performance |
 |------------|------------------------|-------------------|------------|--------|
 | **System.Text.Json** | ✅ Via NuGet | ✅ | ✅ | **Fastest** |
 | **Newtonsoft.Json** | ✅ Built-in | ✅ | ✅ | Compatible |

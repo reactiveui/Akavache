@@ -4,13 +4,13 @@ This guide covers platform-specific configuration, requirements, and considerati
 
 ## .NET MAUI
 
-> **Note:** MAUI targets in this repository are documented for **.NET 9** only. For older TFMs, please use a previous release/tag or consult historical docs. See [MAUI .NET 9 Support Documentation](https://learn.microsoft.com/en-us/dotnet/maui/fundamentals/app-lifecycle?view=net-maui-9.0) for official guidance.
+> **Note:** MAUI is supported on **.NET 10** and **.NET 11**. See the [MAUI app lifecycle documentation](https://learn.microsoft.com/en-us/dotnet/maui/fundamentals/app-lifecycle?view=net-maui-10.0) for official guidance.
 
 ### Supported Target Frameworks
-- `net9.0-android` - Android applications  
-- `net9.0-ios` - iOS applications
-- `net9.0-maccatalyst` - Mac Catalyst applications
-- `net9.0-windows` - Windows applications (WinUI)
+- `net10.0-android`, `net11.0-android` - Android applications
+- `net10.0-ios`, `net11.0-ios` - iOS applications
+- `net10.0-maccatalyst`, `net11.0-maccatalyst` - Mac Catalyst applications
+- `net10.0-windows10.0.19041.0`, `net11.0-windows10.0.19041.0` - Windows applications (WinUI)
 
 ### Configuration
 
@@ -41,16 +41,16 @@ public static class MauiProgram
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net9.0-android;net9.0-ios;net9.0-maccatalyst</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net9.0-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks>net10.0-android;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
     <UseMaui>true</UseMaui>
     <SingleProject>true</SingleProject>
-    <MauiVersion>9.0.0</MauiVersion>
+    <MauiVersion>10.0.130</MauiVersion>
     <!-- Other MAUI configuration -->
   </PropertyGroup>
   
   <ItemGroup>
-    <PackageReference Include="Microsoft.Maui.Controls" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.130" />
     <PackageReference Include="Akavache.Sqlite3" Version="11.1.*" />
     <PackageReference Include="Akavache.SystemTextJson" Version="11.1.*" />
   </ItemGroup>
@@ -130,8 +130,18 @@ public override bool FinishedLaunching(UIApplication application, NSDictionary l
 - **Storage limitations**: iOS may delete cache data when storage is low
 
 #### Security and Keychain Integration
+
+Akavache does not automatically store encryption keys in iOS Keychain. After adding `Akavache.EncryptedSqlite3`, load an application-managed password from Keychain, then pass that non-empty value to the encrypted provider:
+
 ```csharp
-// Secure cache automatically integrates with iOS Keychain
+var cachePassword = LoadPasswordFromKeychain();
+
+AppBuilder.CreateSplatBuilder()
+    .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
+        builder.WithApplicationName("MyiOSApp")
+               .WithEncryptedSqliteProvider()
+               .WithSqliteDefaults(cachePassword));
+
 await CacheDatabase.Secure.InsertObject("sensitive_data", secretData);
 ```
 
@@ -419,7 +429,7 @@ public class PlatformCacheDebugger
 
 ### Supported Versions
 
-Akavache V11.1 supports **.NET Framework 4.7.2**.
+Akavache V11.1 supports **.NET Framework 4.7 to 4.8.1**.
 
 ### Configuration
 
@@ -440,7 +450,7 @@ public void ConfigureAkavache()
 #### System.Text.Json Support
 - **Package Installation**: System.Text.Json is available via NuGet package for .NET Framework 4.7+
 - **Performance**: Full performance benefits available on .NET Framework
-- **Compatibility**: All serialization features work identically to .NET Core/.NET 5+
+- **Compatibility**: All serialization features work identically to .NET 10+
 
 #### Package Dependencies
 ```xml

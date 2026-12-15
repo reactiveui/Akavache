@@ -71,20 +71,28 @@ AppBuilder.CreateSplatBuilder()
 - Need persistent data across app restarts
 - Want automatic cleanup of expired entries
 
+Plain SQLite defaults configure `UserAccount`, `LocalMachine`, and `InMemory`; they leave `Secure` unconfigured because ordinary SQLite does not provide encryption at rest.
+
 ### 3. Encrypted SQLite
 
 ```csharp
+using Akavache.EncryptedSqlite3;
+
+var cachePassword = LoadCachePasswordFromSecureStorage();
+
 AppBuilder.CreateSplatBuilder()
     .WithAkavacheCacheDatabase<SystemJsonSerializer>(builder =>
         builder.WithApplicationName("MySecureApp")
                .WithEncryptedSqliteProvider()
-               .WithSqliteDefaults());
+               .WithSqliteDefaults(cachePassword));
 ```
 
 **Use when:**
 - Storing sensitive data
 - Compliance requirements
 - User credentials or personal information
+
+The password must be non-empty and should come from a platform credential facility or another application-controlled secret source, not source code. The encrypted provider uses the same file names as the plain one and cannot open a plaintext database. Applications upgrading from plain defaults must move `UserAccount.db`, `LocalMachine.db` and `Secure.db` aside first, then migrate required values out of plaintext `Secure.db`, remove its database, WAL, SHM, and backup copies, and rotate reusable secrets.
 
 ### 4. Custom Cache Instances
 
@@ -411,9 +419,11 @@ builder.WithApplicationName("MyApp-Test")
 
 ### Production Configuration
 ```csharp
+var cachePassword = LoadCachePasswordFromSecureStorage();
+
 builder.WithApplicationName("MyApp")
        .WithEncryptedSqliteProvider()   // Security for production
-       .WithSqliteDefaults();
+       .WithSqliteDefaults(cachePassword);
 ```
 
 ## Configuration Validation
@@ -458,10 +468,11 @@ public class CacheHealthCheck : IHealthCheck
 
 1. **Initialize early** - Set up Akavache before using any cache operations
 2. **Use explicit providers** - Always call `WithSqliteProvider()` before `WithSqliteDefaults()`
-3. **One initialization per app** - Don't re-initialize unless absolutely necessary
-4. **Environment-specific config** - Use different settings for dev/test/prod
-5. **Validate configuration** - Test cache accessibility during startup
-6. **Handle initialization errors** - Gracefully handle configuration failures
+3. **Configure secure storage explicitly** - Use the encrypted provider and a non-empty externally managed password for sensitive values
+4. **One initialization per app** - Don't re-initialize unless absolutely necessary
+5. **Environment-specific config** - Use different settings for dev/test/prod
+6. **Validate configuration** - Test cache accessibility during startup
+7. **Handle initialization errors** - Gracefully handle configuration failures
 
 ## Next Steps
 

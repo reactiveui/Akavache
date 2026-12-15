@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reflection;
-#if NET6_0_OR_GREATER
+#if NET10_0_OR_GREATER
 #endif
 
 using System.Diagnostics.CodeAnalysis;

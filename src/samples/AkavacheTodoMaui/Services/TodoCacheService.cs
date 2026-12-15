@@ -104,8 +104,8 @@ public static class TodoCacheService
                     return Signal.Return(Array.Empty<string>());
                 });
 
-            var secureKeysObs = CacheDatabase.Secure.GetAllKeys()
-                .ToArray()
+            // The plain SQLite defaults leave the secure cache unset.
+            var secureKeysObs = (CacheDatabase.CurrentInstance?.Secure?.GetAllKeys().ToArray() ?? Signal.Return(Array.Empty<string>()))
                 .Timeout(TimeSpan.FromSeconds(CacheQueryTimeoutSeconds))
                 .Catch(static (Exception ex) =>
                 {

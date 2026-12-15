@@ -12,9 +12,9 @@ namespace Akavache.Helpers;
 #endif
 
 /// <summary>
-/// Provides argument-validation helpers. On .NET 8.0 and later the null/empty/whitespace guards forward to the
+/// Provides argument-validation helpers. On .NET 10.0 and later the null/empty/whitespace guards forward to the
 /// runtime's <see cref="ArgumentNullException"/>/<see cref="ArgumentException"/> throw-helpers (so callers pick up
-/// the framework's optimized implementations); on older targets they fall back to an inline polyfill. Members
+/// the framework's optimized implementations); on .NET Framework they fall back to an inline polyfill. Members
 /// without a framework equivalent (such as <see cref="ThrowIfNotOfType{T}"/>) are always implemented here.
 /// </summary>
 [ExcludeFromCodeCoverage]
@@ -24,7 +24,7 @@ internal static class ArgumentValidation
     /// <param name="argument">The reference type argument to validate as non-null.</param>
     /// <param name="paramName">The name of the parameter with which <paramref name="argument"/> corresponds.</param>
     /// <exception cref="ArgumentNullException"><paramref name="argument"/> is null.</exception>
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void ThrowIfNull(
         [NotNull] object? argument,
@@ -67,7 +67,7 @@ internal static class ArgumentValidation
     /// <param name="paramName">The name of the parameter with which <paramref name="argument"/> corresponds.</param>
     /// <exception cref="ArgumentNullException"><paramref name="argument"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="argument"/> is empty.</exception>
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void ThrowIfNullOrEmpty(
         [NotNull] string? argument,
@@ -97,7 +97,7 @@ internal static class ArgumentValidation
     /// <param name="paramName">The name of the parameter with which <paramref name="argument"/> corresponds.</param>
     /// <exception cref="ArgumentNullException"><paramref name="argument"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="argument"/> is empty or consists only of white-space characters.</exception>
-#if NET8_0_OR_GREATER
+#if NET10_0_OR_GREATER
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void ThrowIfNullOrWhiteSpace(
         [NotNull] string? argument,

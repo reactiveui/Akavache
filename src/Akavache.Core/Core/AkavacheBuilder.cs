@@ -121,7 +121,7 @@ internal class AkavacheBuilder : IAkavacheBuilder
         // CacheDatabase.Initialize<T>(string), which throw on null/whitespace.
         // The null check is split out from the whitespace check so the compiler
         // flow-tracks non-nullness on every TFM (string.IsNullOrWhiteSpace only
-        // carries [NotNullWhen(false)] on net6+).
+        // carries [NotNullWhen(false)] on .NET 10+).
         if (applicationName is null || string.IsNullOrWhiteSpace(applicationName))
         {
             return this;

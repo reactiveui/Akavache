@@ -4,7 +4,7 @@
 
 // Polyfill implementation adapted from Simon Cropp's Polyfill library
 // https://github.com/SimonCropp/Polyfill
-#if !NET7_0_OR_GREATER
+#if !NET10_0_OR_GREATER
 
 #nullable enable
 

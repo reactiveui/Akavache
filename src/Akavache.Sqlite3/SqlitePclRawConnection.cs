@@ -293,11 +293,16 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
 
     /// <summary>Initializes a new instance of the <see cref="SqlitePclRawConnection"/> class.</summary>
     /// <param name="databasePath">The full file system path to the SQLite database.</param>
-    /// <param name="password">An optional password for database encryption. If provided, the key is applied immediately after the database is opened.</param>
+    /// <param name="password">The database encryption password. Encrypted builds require a non-empty value; plain builds allow no password.</param>
     /// <param name="readOnly">Whether to open the database in read-only mode. This is typically used for legacy database probes.</param>
     private SqlitePclRawConnection(string databasePath, string? password, bool readOnly)
     {
         ArgumentExceptionHelper.ThrowIfNull(databasePath);
+
+#if ENCRYPTED
+        // The encrypted assembly must never create an ISecureBlobCache backing file without a key.
+        ArgumentValidation.ThrowIfNullOrEmpty(password);
+#endif
 
         // SQLite treats NUL as the end of SQL text, so reject it before opening the file.
         ArgumentValidation.ThrowIf(password?.Contains('\0') == true, "The password must not contain a NUL character.", nameof(password));
@@ -767,7 +772,7 @@ internal sealed class SqlitePclRawConnection : IAkavacheConnection
 
     /// <summary>Opens a connection and attaches its worker queue.</summary>
     /// <param name="databasePath">The full file system path to the SQLite database.</param>
-    /// <param name="password">An optional password for database encryption.</param>
+    /// <param name="password">The database encryption password. Encrypted builds require a non-empty value; plain builds allow no password.</param>
     /// <param name="readOnly">Whether to open the database in read-only mode.</param>
     /// <returns>A fully constructed connection with its worker queue running.</returns>
     /// <remarks>

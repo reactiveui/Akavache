@@ -869,19 +869,17 @@ public class EncryptedSqlitePclRawConnectionTests
         await Assert.That(entry!.Id).IsEqualTo("q1");
     }
 
-    /// <summary>A non-null empty password does not trigger the PRAGMA key path.</summary>
+    /// <summary>An empty password is rejected before the encrypted connection opens a file.</summary>
     /// <returns>A task.</returns>
     [Test]
-    internal async Task Constructor_EmptyPassword_DoesNotApplyPragmaKey()
+    internal async Task Constructor_EmptyPassword_ThrowsBeforeOpen()
     {
         using var tempDir = Utility.WithEmptyDirectory(out var path);
         var dbPath = Path.Combine(path, $"test_{Guid.NewGuid():N}.db");
 
-        using var conn = SqlitePclRawConnection.Create(dbPath, string.Empty, readOnly: false);
-        conn.CreateSchema().WaitForCompletion();
-
-        var exists = conn.TableExists(nameof(CacheEntry)).WaitForValue();
-        await Assert.That(exists).IsTrue();
+        await Assert.That(() => SqlitePclRawConnection.Create(dbPath, string.Empty, readOnly: false))
+            .Throws<ArgumentException>();
+        await Assert.That(File.Exists(dbPath)).IsFalse();
     }
 
     // ── Legacy V10 table paths ──────────────────────────────────────────
