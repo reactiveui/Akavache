@@ -217,7 +217,7 @@ public partial class ImageCacheExtensionsTests
     private sealed class SuccessHttpService : IHttpService
     {
         /// <summary>Fixed byte payload returned from every download call.</summary>
-        private static readonly byte[] Payload = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        private static readonly byte[] Payload = CreatePngImageBytes(BitmapBufferExtensions.MinimumImageBytes);
 
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

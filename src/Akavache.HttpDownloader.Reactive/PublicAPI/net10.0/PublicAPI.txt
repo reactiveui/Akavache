@@ -92,7 +92,13 @@ public class HttpService : Akavache.Reactive.IHttpService, System.IDisposable
 {
     public HttpService() { }
     public System.Net.Http.HttpClient HttpClient { get; set; }
+    public long? MaximumResponseBytes { get; init; }
+    public System.TimeSpan? ResponseReadTimeout { get; init; }
     public void Dispose() { }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public System.IObservable<T> DownloadUrl<T>(System.Uri url, System.Func<System.IO.Stream, System.Threading.CancellationToken, System.Threading.Tasks.Task<T>> readResponse) { }
+    public System.IObservable<T> DownloadUrl<T>(System.Uri url, System.Net.Http.HttpMethod method, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string>>? headers, System.Func<System.IO.Stream, System.Threading.CancellationToken, System.Threading.Tasks.Task<T>> readResponse, System.Threading.CancellationToken cancellationToken) { }
+    public System.IObservable<byte> StreamBytes(System.Uri url) { }
     protected virtual void Dispose(bool isDisposing) { }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public System.IObservable<byte[]> DownloadUrl(Akavache.Reactive.IBlobCache blobCache, System.Uri url) { }

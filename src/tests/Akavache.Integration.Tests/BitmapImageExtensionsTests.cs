@@ -17,6 +17,45 @@ namespace Akavache.Integration.Tests;
 [Category("Akavache")]
 public class BitmapImageExtensionsTests
 {
+    /// <summary>Image header offset or length for FinalByteOffset.</summary>
+    private const int FinalByteOffset = 3;
+
+    /// <summary>Image header offset or length for WebPExtendedChunkSize.</summary>
+    private const int WebPExtendedChunkSize = 10;
+
+    /// <summary>Image header offset or length for WebPChunkOffset.</summary>
+    private const int WebPChunkOffset = 12;
+
+    /// <summary>Image header offset or length for PngHeightOffset.</summary>
+    private const int PngHeightOffset = 20;
+
+    /// <summary>Image header offset or length for PngWidthOffset.</summary>
+    private const int PngWidthOffset = 16;
+
+    /// <summary>Image header offset or length for RiffHeaderLength.</summary>
+    private const int RiffHeaderLength = 8;
+
+    /// <summary>Image header offset or length for PenultimateByteOffset.</summary>
+    private const int PenultimateByteOffset = 2;
+
+    /// <summary>Image fixture value for OversizedHeight.</summary>
+    private const int OversizedHeight = 6000;
+
+    /// <summary>Image fixture value for WebPPixelDimensionMinusOne.</summary>
+    private const int WebPPixelDimensionMinusOne = 99;
+
+    /// <summary>Image fixture value for SeededPixelWidth.</summary>
+    private const int SeededPixelWidth = 100;
+
+    /// <summary>Image fixture value for OversizedWidth.</summary>
+    private const int OversizedWidth = 8000;
+
+    /// <summary>Image fixture value for SeededPixelHeight.</summary>
+    private const int SeededPixelHeight = 200;
+
+    /// <summary>Image fixture value for BitmapHeaderSize.</summary>
+    private const int BitmapHeaderSize = 40;
+
     /// <summary>The absolute image URL passed to the URL overloads that are exercised with a null cache.</summary>
     private const string SampleImageUrl = "http://example.com/image.png";
 
@@ -31,9 +70,6 @@ public class BitmapImageExtensionsTests
 
     /// <summary>The pixel height the bitmap loader is expected to receive when a decode size is forwarded to it.</summary>
     private const float ForwardedHeightPixels = 240F;
-
-    /// <summary>The number of distinct byte values the deterministic buffer fill cycles through.</summary>
-    private const int ByteValueRange = 256;
 
     /// <summary>
     /// Byte length of the decodable image the tests seed a cache with. Differs from
@@ -308,11 +344,7 @@ public class BitmapImageExtensionsTests
     public async Task ThrowOnBadImageBufferShouldReturnValidDataForGoodBuffer()
     {
         // Arrange
-        var validImageData = new byte[128]; // Greater than 64 bytes
-        for (var i = 0; i < validImageData.Length; i++)
-        {
-            validImageData[i] = (byte)(i % ByteValueRange);
-        }
+        var validImageData = CreateValidImageBytes();
 
         // Act
         var result = BitmapBufferExtensions.ThrowOnBadImageBuffer(validImageData)
@@ -343,6 +375,129 @@ public class BitmapImageExtensionsTests
         // Act & Assert
         var error = BitmapBufferExtensions.ThrowOnBadImageBuffer(tooSmallData).SubscribeGetError();
         await Assert.That(error).IsTypeOf<InvalidOperationException>();
+    }
+
+    /// <summary>Rejects encoded images above the fixed byte budget.</summary>
+    /// <returns>A task representing the assertion.</returns>
+    [Test]
+    public async Task ThrowOnBadImageBufferShouldRejectOversizedEncoding()
+    {
+        var oversized = new byte[BitmapBufferExtensions.MaximumEncodedImageBytes + 1];
+
+        var error = BitmapBufferExtensions.ThrowOnBadImageBuffer(oversized).SubscribeGetError();
+
+        await Assert.That(error).IsTypeOf<InvalidOperationException>();
+    }
+
+    /// <summary>Applies custom limits to cached images and allows explicit opt-out on the same cache.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task LoadImageShouldApplyConfiguredLimitsAndAllowOptOut()
+    {
+        const string Key = "image-with-decode-policy";
+        using var fixture = CreateSeededImageFixture(Key);
+        fixture.Cache.SetImageDecodeLimits(new() { MaximumEncodedBytes = SeededImageByteLength - 1 });
+
+        var error = fixture.Cache.LoadImage(Key).SubscribeGetError();
+        await Assert.That(error).IsTypeOf<InvalidOperationException>();
+
+        fixture.Cache.SetImageDecodeLimits(null);
+        using var bitmap = await fixture.Cache.LoadImage(Key).FirstAsync();
+        await Assert.That(bitmap).IsNotNull();
+        await Assert.That(fixture.Loader.LastStreamLength).IsEqualTo(SeededImageByteLength);
+    }
+
+    /// <summary>Rejects excessive dimensions before invoking the ambient bitmap loader.</summary>
+    /// <returns>A task representing the assertion.</returns>
+    [Test]
+    public async Task BytesToImageShouldRejectExcessiveDimensionsBeforeDecode()
+    {
+        var previousLoader = BitmapLoader.Current;
+        CapturingBitmapLoader loader = new();
+        BitmapLoader.Current = loader;
+        try
+        {
+            var image = CreateValidImageBytes(SeededImageByteLength, BitmapBufferExtensions.MaximumImageDimension + 1, 1);
+
+            var error = BitmapBufferExtensions.BytesToImage(image, null, null).SubscribeGetError();
+
+            using (Assert.Multiple())
+            {
+                await Assert.That(error).IsTypeOf<InvalidOperationException>();
+                await Assert.That(loader.LastStreamLength).IsEqualTo(0);
+            }
+        }
+        finally
+        {
+            BitmapLoader.Current = previousLoader;
+        }
+    }
+
+    /// <summary>Rejects excessive pixel counts before invoking the ambient bitmap loader.</summary>
+    /// <returns>A task representing the assertion.</returns>
+    [Test]
+    public async Task BytesToImageShouldRejectExcessivePixelCountBeforeDecode()
+    {
+        var previousLoader = BitmapLoader.Current;
+        CapturingBitmapLoader loader = new();
+        BitmapLoader.Current = loader;
+        try
+        {
+            var image = CreateValidImageBytes(SeededImageByteLength, OversizedWidth, OversizedHeight);
+
+            var error = BitmapBufferExtensions.BytesToImage(image, null, null).SubscribeGetError();
+
+            using (Assert.Multiple())
+            {
+                await Assert.That(error).IsTypeOf<InvalidOperationException>();
+                await Assert.That(loader.LastStreamLength).IsEqualTo(0);
+            }
+        }
+        finally
+        {
+            BitmapLoader.Current = previousLoader;
+        }
+    }
+
+    /// <summary>Accepts bounded headers for every image format exposed by Akavache's image helpers.</summary>
+    /// <returns>A task representing the assertions.</returns>
+    [Test]
+    public async Task ImagePolicyShouldPreserveSupportedFormatsWithinLimits()
+    {
+        var jpeg = new byte[SeededImageByteLength];
+        jpeg[0] = 0xFF;
+        jpeg[1] = 0xD8;
+        jpeg[2] = 0xFF;
+        jpeg[3] = 0xC0;
+        jpeg[5] = 0x11;
+        jpeg[6] = 0x08;
+        jpeg[8] = SeededPixelWidth;
+        jpeg[10] = SeededPixelWidth;
+
+        var gif = new byte[SeededImageByteLength];
+        "GIF89a"u8.CopyTo(gif);
+        gif[6] = SeededPixelWidth;
+        gif[8] = SeededPixelWidth;
+
+        var bmp = new byte[SeededImageByteLength];
+        "BM"u8.CopyTo(bmp);
+        bmp[14] = BitmapHeaderSize;
+        bmp[18] = SeededPixelWidth;
+        bmp[22] = SeededPixelWidth;
+
+        var webP = new byte[SeededImageByteLength];
+        "RIFF"u8.CopyTo(webP);
+        "WEBP"u8.CopyTo(webP.AsSpan(RiffHeaderLength));
+        "VP8X"u8.CopyTo(webP.AsSpan(WebPChunkOffset));
+        webP[16] = WebPExtendedChunkSize;
+        webP[24] = WebPPixelDimensionMinusOne;
+        webP[27] = WebPPixelDimensionMinusOne;
+
+        byte[][] supported = [CreateValidImageBytes(), jpeg, gif, bmp, webP];
+        foreach (var image in supported)
+        {
+            await Assert.That(ImageHeaderDimensions.IsWithinLimits(image)).IsTrue();
+        }
     }
 
     /// <summary>Tests that LoadImage handles missing keys correctly.</summary>
@@ -418,11 +573,7 @@ public class BitmapImageExtensionsTests
     public async Task ThrowOnBadImageBufferShouldHandleVariousBufferSizes(int bufferSize, bool shouldSucceed)
     {
         // Arrange
-        var buffer = new byte[bufferSize];
-        for (var i = 0; i < buffer.Length; i++)
-        {
-            buffer[i] = (byte)(i % ByteValueRange);
-        }
+        var buffer = shouldSucceed ? CreateValidImageBytes(bufferSize) : new byte[bufferSize];
 
         if (shouldSucceed)
         {
@@ -449,11 +600,7 @@ public class BitmapImageExtensionsTests
     {
         // Arrange
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
-        var validImageData = new byte[128];
-        for (var i = 0; i < validImageData.Length; i++)
-        {
-            validImageData[i] = (byte)(i % ByteValueRange);
-        }
+        var validImageData = CreateValidImageBytes();
 
         const string entryName = "dimension_test_image";
 
@@ -727,7 +874,7 @@ public class BitmapImageExtensionsTests
                 BitmapImageExtensions.LoadImageFromUrl(null!, "mykey", new Uri(SampleImageUrl)))
             .Throws<ArgumentNullException>();
 
-    /// <summary>Tests <see cref="BitmapBufferExtensions.ThrowOnNullOrBadImageBuffer"/> throws an "Image data is null" error when handed a <see langword="null"/> buffer.</summary>
+    /// <summary>Tests that a <see langword="null"/> buffer produces an "Image data is null" error.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
     [Test]
     public async Task ThrowOnNullOrBadImageBufferShouldThrowForNullInput()
@@ -736,19 +883,19 @@ public class BitmapImageExtensionsTests
         await Assert.That(error).IsTypeOf<InvalidOperationException>();
     }
 
-    /// <summary>Tests <see cref="BitmapBufferExtensions.ThrowOnNullOrBadImageBuffer"/> routes a valid (&gt;= 64-byte) buffer through the bad-image guard and returns it.</summary>
+    /// <summary>Tests that the image guard returns a supported bounded image buffer.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
     [Test]
     public async Task ThrowOnNullOrBadImageBufferShouldReturnValidBuffer()
     {
-        var buffer = new byte[128];
+        var buffer = CreateValidImageBytes();
 
         var result = BitmapBufferExtensions.ThrowOnNullOrBadImageBuffer(buffer).SubscribeGetValue();
 
         await Assert.That(result).IsSameReferenceAs(buffer);
     }
 
-    /// <summary>Tests <see cref="BitmapBufferExtensions.ThrowOnNullOrBadImageBuffer"/> forwards the short-buffer error from <see cref="BitmapBufferExtensions.ThrowOnBadImageBuffer"/>.</summary>
+    /// <summary>Tests that the null-aware image guard forwards the short-buffer error.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
     [Test]
     public async Task ThrowOnNullOrBadImageBufferShouldThrowForShortBuffer()
@@ -760,7 +907,7 @@ public class BitmapImageExtensionsTests
     }
 
     /// <summary>
-    /// Tests <see cref="BitmapBufferExtensions.BytesToImage"/> returns a decoded
+    /// Tests that <see cref="BitmapBufferExtensions.BytesToImage(byte[], float?, float?)"/> returns a decoded
     /// <see cref="IBitmap"/> on the happy path by routing through
     /// <see cref="BitmapLoader.Current"/> (the ambient Splat bitmap loader).
     /// </summary>
@@ -772,7 +919,7 @@ public class BitmapImageExtensionsTests
         BitmapLoader.Current = new MockBitmapLoader();
         try
         {
-            var bitmap = BitmapBufferExtensions.BytesToImage(new byte[128], null, null).SubscribeGetValue();
+            var bitmap = BitmapBufferExtensions.BytesToImage(CreateValidImageBytes(), null, null).SubscribeGetValue();
 
             await Assert.That(bitmap).IsNotNull();
         }
@@ -782,7 +929,7 @@ public class BitmapImageExtensionsTests
         }
     }
 
-    /// <summary>Tests <see cref="BitmapBufferExtensions.BytesToImage"/> throws an <see cref="IOException"/> when <see cref="BitmapLoader.Current"/> returns a <see langword="null"/> bitmap.</summary>
+    /// <summary>Tests that decoding throws <see cref="IOException"/> when the bitmap loader returns <see langword="null"/>.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
     [Test]
     public async Task BytesToImageShouldThrowWhenLoaderReturnsNullBitmap()
@@ -791,7 +938,7 @@ public class BitmapImageExtensionsTests
         BitmapLoader.Current = new NullReturningBitmapLoader();
         try
         {
-            var error = BitmapBufferExtensions.BytesToImage(new byte[128], null, null).SubscribeGetError();
+            var error = BitmapBufferExtensions.BytesToImage(CreateValidImageBytes(), null, null).SubscribeGetError();
             await Assert.That(error).IsTypeOf<IOException>();
         }
         finally
@@ -800,7 +947,7 @@ public class BitmapImageExtensionsTests
         }
     }
 
-    /// <summary>Tests <see cref="BitmapBufferExtensions.BytesToImage"/> propagates desired size parameters through to the loader on the happy path.</summary>
+    /// <summary>Tests that decoding forwards the desired size to the bitmap loader.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
     [Test]
     public async Task BytesToImageShouldForwardDesiredSizeToLoader()
@@ -810,7 +957,7 @@ public class BitmapImageExtensionsTests
         BitmapLoader.Current = capturing;
         try
         {
-            _ = BitmapBufferExtensions.BytesToImage(new byte[128], ForwardedWidthPixels, ForwardedHeightPixels)
+            _ = BitmapBufferExtensions.BytesToImage(CreateValidImageBytes(), ForwardedWidthPixels, ForwardedHeightPixels)
                 .SubscribeGetValue();
 
             await Assert.That(capturing.LastWidth).IsEqualTo(ForwardedWidthPixels);
@@ -1182,11 +1329,25 @@ public class BitmapImageExtensionsTests
         return new(cache, httpService, loader);
     }
 
-    /// <summary>Creates a deterministic PNG-signature buffer large enough to pass <see cref="BitmapBufferExtensions.ThrowOnBadImageBuffer"/>.</summary>
-    /// <returns>A 128-byte buffer prefixed with the PNG magic bytes.</returns>
-    private static byte[] CreateValidImageBytes()
+    /// <summary>Creates a bounded PNG header with the standard seeded-image length.</summary>
+    /// <returns>A decodable image buffer with dimensions inside the allocation policy.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte[] CreateValidImageBytes() => CreateValidImageBytes(SeededImageByteLength, SeededPixelWidth, SeededPixelHeight);
+
+    /// <summary>Creates a bounded PNG header with a caller-selected encoded length.</summary>
+    /// <param name="length">The encoded buffer length.</param>
+    /// <returns>A decodable image buffer with dimensions inside the allocation policy.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte[] CreateValidImageBytes(int length) => CreateValidImageBytes(length, SeededPixelWidth, SeededPixelHeight);
+
+    /// <summary>Creates a PNG header carrying explicit dimensions.</summary>
+    /// <param name="length">The encoded buffer length.</param>
+    /// <param name="width">The declared PNG width.</param>
+    /// <param name="height">The declared PNG height.</param>
+    /// <returns>A deterministic PNG-shaped buffer.</returns>
+    private static byte[] CreateValidImageBytes(int length, uint width, uint height)
     {
-        var buffer = new byte[SeededImageByteLength];
+        var buffer = new byte[length];
         buffer[0] = 0x89;
         buffer[1] = 0x50;
         buffer[2] = 0x4E;
@@ -1195,12 +1356,27 @@ public class BitmapImageExtensionsTests
         buffer[5] = 0x0A;
         buffer[6] = 0x1A;
         buffer[7] = 0x0A;
-        for (var i = 8; i < buffer.Length; i++)
-        {
-            buffer[i] = (byte)(i % ByteValueRange);
-        }
+        buffer[11] = 0x0D;
+        buffer[12] = 0x49;
+        buffer[13] = 0x48;
+        buffer[14] = 0x44;
+        buffer[15] = 0x52;
+        WriteUInt32BigEndian(buffer, PngWidthOffset, width);
+        WriteUInt32BigEndian(buffer, PngHeightOffset, height);
 
         return buffer;
+    }
+
+    /// <summary>Writes a 32-bit value in PNG byte order.</summary>
+    /// <param name="buffer">The destination header.</param>
+    /// <param name="offset">The first destination byte.</param>
+    /// <param name="value">The dimension to encode.</param>
+    private static void WriteUInt32BigEndian(byte[] buffer, int offset, uint value)
+    {
+        buffer[offset] = (byte)(value >> 24);
+        buffer[offset + 1] = (byte)(value >> 16);
+        buffer[offset + PenultimateByteOffset] = (byte)(value >> 8);
+        buffer[offset + FinalByteOffset] = (byte)value;
     }
 
     /// <summary>Owns the cache, HTTP service and bitmap loader that a load-from-cache or load-from-URL test observes.</summary>
@@ -1241,24 +1417,7 @@ public class BitmapImageExtensionsTests
         /// <inheritdoc/>
         public Task Save(CompressedBitmapFormat format, float quality, Stream target)
         {
-            // Produce a deterministic buffer >=64 bytes to satisfy ThrowOnBadImageBuffer
-            var buffer = new byte[128];
-
-            // PNG signature
-            buffer[0] = 0x89;
-            buffer[1] = 0x50;
-            buffer[2] = 0x4E;
-            buffer[3] = 0x47;
-            buffer[4] = 0x0D;
-            buffer[5] = 0x0A;
-            buffer[6] = 0x1A;
-            buffer[7] = 0x0A;
-
-            for (var i = 8; i < buffer.Length; i++)
-            {
-                buffer[i] = (byte)(i % ByteValueRange);
-            }
-
+            var buffer = CreateValidImageBytes();
             return target.WriteAsync(buffer, 0, buffer.Length);
         }
 

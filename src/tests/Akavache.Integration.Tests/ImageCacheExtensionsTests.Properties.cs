@@ -17,7 +17,7 @@ public partial class ImageCacheExtensionsTests
     private const int MaxImageKeys = 12;
 
     /// <summary>Enough bytes to pass the buffer guard when a loader is supplied by the test.</summary>
-    private static readonly byte[] PropertyImageBytes = new byte[64];
+    private static readonly byte[] PropertyImageBytes = CreatePngImageBytes(BitmapBufferExtensions.MinimumImageBytes);
 
     /// <summary>Clearing images removes exactly the selected keys and completes once.</summary>
     /// <returns>A task.</returns>

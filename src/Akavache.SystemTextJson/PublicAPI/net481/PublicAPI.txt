@@ -9,6 +9,23 @@ public static class AkavacheBuilderExtensions
         public Akavache.IAkavacheBuilder UseSystemTextJsonSerializer(System.Action<System.Text.Json.JsonSerializerOptions> configure) { }
         public Akavache.IAkavacheBuilder WithSerializerSystemTextJson() { }
         public Akavache.IAkavacheBuilder WithSerializerSystemTextJson(System.Text.Json.JsonSerializerOptions settings) { }
+        public Akavache.IAkavacheBuilder WithSerializerSystemTextJsonContext(System.Text.Json.Serialization.JsonSerializerContext context) { }
+    }
+}
+public static class JsonBlobCacheExtensions
+{
+    extension(Akavache.IBlobCache blobCache)
+    {
+        public System.IObservable<T> GetAllObjects<T>(System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> jsonTypeInfo) { }
+        public System.IObservable<T?> GetObject<T>(string key, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> jsonTypeInfo) { }
+        public System.IObservable<System.Collections.Generic.KeyValuePair<string, T>> GetObjects<T>(System.Collections.Generic.IEnumerable<string> keys, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> jsonTypeInfo) { }
+        public System.IObservable<T?> GetOrCreateObject<T>(string key, System.Func<T> fetchFunc, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> jsonTypeInfo) { }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public System.IObservable<ReactiveUI.Primitives.RxVoid> InsertObject<T>(System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> jsonTypeInfo, string key, T value) { }
+        public System.IObservable<ReactiveUI.Primitives.RxVoid> InsertObject<T>(string key, T value, System.DateTimeOffset? absoluteExpiration, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> jsonTypeInfo) { }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public System.IObservable<ReactiveUI.Primitives.RxVoid> InsertObjects<T>(System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> jsonTypeInfo, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, T>> keyValuePairs) { }
+        public System.IObservable<ReactiveUI.Primitives.RxVoid> InsertObjects<T>(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, T>> keyValuePairs, System.DateTimeOffset? absoluteExpiration, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> jsonTypeInfo) { }
     }
 }
 [System.Diagnostics.DebuggerDisplay("SystemJsonSerializer: {Options}")]

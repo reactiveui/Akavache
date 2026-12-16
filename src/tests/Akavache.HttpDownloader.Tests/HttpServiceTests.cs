@@ -581,6 +581,99 @@ public partial class HttpServiceTests
         await Assert.That(result.SequenceEqual(payload)).IsTrue();
     }
 
+    /// <summary>Rejects a declared response length before body materialization.</summary>
+    /// <returns>A task representing the assertion.</returns>
+    [Test]
+    public async Task ProcessWebResponseShouldRejectOversizedDeclaredLength()
+    {
+        byte[] payload = [10, 20, 30];
+        using HttpResponseMessage response = new(HttpStatusCode.OK) { Content = new ByteArrayContent(payload), };
+
+        var error = HttpService.ProcessWebResponse(response, SampleUrl, null, payload.Length - 1, TimeSpan.FromSeconds(1))
+            .SubscribeGetError();
+
+        await Assert.That(error).IsTypeOf<HttpRequestException>();
+    }
+
+    /// <summary>Rejects an undeclared response once streamed bytes cross the limit.</summary>
+    /// <returns>A task representing the assertion.</returns>
+    [Test]
+    public async Task ProcessWebResponseShouldRejectOversizedStreamedBody()
+    {
+        byte[] payload = [10, 20, 30];
+        using HttpResponseMessage response = new(HttpStatusCode.OK) { Content = new ByteArrayContent(payload), };
+        response.Content.Headers.ContentLength = null;
+
+        var error = HttpService.ProcessWebResponse(response, SampleUrl, null, payload.Length - 1, TimeSpan.FromSeconds(1))
+            .SubscribeGetError();
+
+        await Assert.That(error).IsTypeOf<HttpRequestException>();
+    }
+
+    /// <summary>Applies the configured limit to URL downloads and accepts the same body after an explicit opt-out.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DownloadUrlShouldApplyConfiguredLimitAndAllowOptOut()
+    {
+        using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
+        using HttpService bounded = new() { MaximumResponseBytes = 1 };
+        using HttpService unbounded = new() { MaximumResponseBytes = null, ResponseReadTimeout = null };
+        Uri url = new($"{_testServer!.BaseUrl}status/200");
+        var timeout = TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds);
+
+        cache.SetHttpService(bounded);
+        await Assert.That(async () => await cache.DownloadUrl(url).Timeout(timeout).FirstAsync()).Throws<HttpRequestException>();
+
+        var bytes = await unbounded.DownloadUrl(cache, url).Timeout(timeout).FirstAsync();
+        await Assert.That(Encoding.UTF8.GetString(bytes)).IsEqualTo("OK");
+    }
+
+    /// <summary>Reads a typed JSON value directly from the HTTP response stream.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DownloadUrlShouldDeserializeFromResponseStream()
+    {
+        using HttpService service = new();
+        _testServer!.SetupResponse("/json-string", "\"streamed\"");
+        Uri url = new($"{_testServer.BaseUrl}json-string");
+
+        var value = await service.DownloadUrl(
+                url,
+                static (stream, token) => System.Text.Json.JsonSerializer.DeserializeAsync(stream, SerializerTestContext.Default.String, token).AsTask())
+            .Timeout(TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds))
+            .FirstAsync();
+
+        await Assert.That(value).IsEqualTo("streamed");
+    }
+
+    /// <summary>Emits response bytes in order and completes at the configured size boundary.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StreamBytesShouldEmitResponseInOrder()
+    {
+        using HttpService service = new() { MaximumResponseBytes = "OK"u8.Length };
+        Uri url = new($"{_testServer!.BaseUrl}status/200");
+
+        var bytes = await service.StreamBytes(url)
+            .ToArray()
+            .Timeout(TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds))
+            .FirstAsync();
+
+        await Assert.That(Encoding.UTF8.GetString(bytes)).IsEqualTo("OK");
+    }
+
+    /// <summary>Reports a body size failure through the byte observable.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StreamBytesShouldReportOversizedResponse()
+    {
+        using HttpService service = new() { MaximumResponseBytes = 1 };
+        Uri url = new($"{_testServer!.BaseUrl}status/200");
+
+        await Assert.That(async () => await service.StreamBytes(url).Timeout(TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds)).FirstAsync())
+            .Throws<HttpRequestException>();
+    }
+
     /// <summary>
     /// Exercises the happy path through
     /// <see cref="HttpService.DownloadUrl(IBlobCache, string, string, HttpMethod?, IEnumerable{KeyValuePair{string, string}}?, bool, DateTimeOffset?)"/>

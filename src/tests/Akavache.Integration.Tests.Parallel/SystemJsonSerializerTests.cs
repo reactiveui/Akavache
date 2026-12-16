@@ -41,6 +41,27 @@ public partial class SystemJsonSerializerTests
         await Assert.That(result.Value).IsEqualTo(RoundTripValue);
     }
 
+    /// <summary>Uses generated metadata for single and bulk cache operations even when the cache uses BSON by default.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task BlobCacheShouldUseSuppliedJsonMetadata()
+    {
+        using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonBsonSerializer());
+        var metadata = SerializerTestContext.Default.SerializerTestModel;
+        SerializerTestModel value = new() { Name = "generated", Value = AotRoundTripValue };
+
+        _ = await cache.InsertObject(metadata, "typed-single", value).FirstAsync();
+        _ = await cache.InsertObjects(metadata, [new KeyValuePair<string, SerializerTestModel>("typed-bulk", value)]).FirstAsync();
+        var single = await cache.GetObject("typed-single", metadata).FirstAsync();
+        var bulk = await cache.GetObjects(["typed-bulk"], metadata).FirstAsync();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(single?.Value).IsEqualTo(value.Value);
+            await Assert.That(bulk.Value.Name).IsEqualTo(value.Name);
+        }
+    }
+
     /// <summary>Tests Deserialize returns default for null bytes.</summary>
     /// <returns>A task.</returns>
     [Test]

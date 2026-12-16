@@ -2,6 +2,8 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 using Splat;
 
 #if REACTIVE_SHIM
@@ -15,6 +17,9 @@ namespace Akavache.Integration.Tests;
 [Category("Akavache")]
 public partial class ImageCacheExtensionsTests
 {
+    /// <summary>The fixture image width and height.</summary>
+    private const byte SeededPixelDimension = 100;
+
     /// <summary>Cache key holding the full-size image a thumbnail is derived from.</summary>
     private const string SourceImageKey = "source";
 
@@ -26,9 +31,6 @@ public partial class ImageCacheExtensionsTests
 
     /// <summary>Cache key of the second image read back by the batch projection test.</summary>
     private const string SecondCoverImageKey = "cover_img_b";
-
-    /// <summary>Number of distinct byte values, used to wrap a counter into a byte payload.</summary>
-    private const int ByteValueCount = 256;
 
     /// <summary>Edge length requested from the thumbnail overload that is guarded against a null cache.</summary>
     private const float ThumbnailEdgePixels = 100F;
@@ -391,11 +393,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var fallbackBytes = new byte[128]; // Valid size fallback
-        for (var i = 0; i < fallbackBytes.Length; i++)
-        {
-            fallbackBytes[i] = (byte)(i % ByteValueCount);
-        }
+        var fallbackBytes = CreateFallbackImageBytes();
 
         // Set up mock bitmap loader for testing
         var originalLoader = GetCurrentBitmapLoader();
@@ -424,11 +422,7 @@ public partial class ImageCacheExtensionsTests
 
         // Force immediate error to avoid any real network and ensure fallback path
         cache.SetHttpService(new ThrowingHttpService());
-        var fallbackBytes = new byte[128]; // Valid size fallback
-        for (var i = 0; i < fallbackBytes.Length; i++)
-        {
-            fallbackBytes[i] = (byte)(i % ByteValueCount);
-        }
+        var fallbackBytes = CreateFallbackImageBytes();
 
         // Set up mock bitmap loader for testing
         var originalLoader = GetCurrentBitmapLoader();
@@ -469,11 +463,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var validImageData = new byte[128];
-        for (var i = 0; i < validImageData.Length; i++)
-        {
-            validImageData[i] = (byte)(i % ByteValueCount);
-        }
+        var validImageData = CreateDecodableImageBytes();
 
         const string entryName = "size_test_image";
         var originalLoader = GetCurrentBitmapLoader();
@@ -600,11 +590,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var imageData = new byte[64];
-        for (var i = 0; i < imageData.Length; i++)
-        {
-            imageData[i] = (byte)(i % ByteValueCount);
-        }
+        var imageData = CreatePngImageBytes(BitmapBufferExtensions.MinimumImageBytes);
 
         cache.Insert("img1", imageData).WaitForCompletion();
         cache.Insert("img2", imageData).WaitForCompletion();
@@ -663,11 +649,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var imageData = new byte[64];
-        for (var i = 0; i < imageData.Length; i++)
-        {
-            imageData[i] = (byte)(i % ByteValueCount);
-        }
+        var imageData = CreatePngImageBytes(BitmapBufferExtensions.MinimumImageBytes);
 
         cache.Insert(SourceImageKey, imageData).WaitForCompletion();
 
@@ -702,11 +684,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var imageData = new byte[64];
-        for (var i = 0; i < imageData.Length; i++)
-        {
-            imageData[i] = (byte)(i % ByteValueCount);
-        }
+        var imageData = CreatePngImageBytes(BitmapBufferExtensions.MinimumImageBytes);
 
         cache.Insert("source2", imageData).WaitForCompletion();
         var expiration = TimeProvider.System.GetLocalNow().AddHours(1);
@@ -734,11 +712,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var validImageData = new byte[128];
-        for (var i = 0; i < validImageData.Length; i++)
-        {
-            validImageData[i] = (byte)(i % ByteValueCount);
-        }
+        var validImageData = CreateDecodableImageBytes();
 
         cache.Insert("null_bitmap_key", validImageData).WaitForCompletion();
 
@@ -771,11 +745,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var fallbackBytes = new byte[128];
-        for (var i = 0; i < fallbackBytes.Length; i++)
-        {
-            fallbackBytes[i] = (byte)(i % ByteValueCount);
-        }
+        var fallbackBytes = CreateFallbackImageBytes();
 
         var originalLoader = GetCurrentBitmapLoader();
         try
@@ -806,11 +776,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var imageData = new byte[64];
-        for (var i = 0; i < imageData.Length; i++)
-        {
-            imageData[i] = (byte)(i % ByteValueCount);
-        }
+        var imageData = CreatePngImageBytes(BitmapBufferExtensions.MinimumImageBytes);
 
         cache.Insert(FirstCoverImageKey, imageData).WaitForCompletion();
         cache.Insert(SecondCoverImageKey, imageData).WaitForCompletion();
@@ -864,11 +830,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var imageData = new byte[64];
-        for (var i = 0; i < imageData.Length; i++)
-        {
-            imageData[i] = (byte)(i % ByteValueCount);
-        }
+        var imageData = CreatePngImageBytes(BitmapBufferExtensions.MinimumImageBytes);
 
         cache.Insert("thumbnail_source_direct", imageData).WaitForCompletion();
 
@@ -904,11 +866,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var imageData = new byte[64];
-        for (var i = 0; i < imageData.Length; i++)
-        {
-            imageData[i] = (byte)(i % ByteValueCount);
-        }
+        var imageData = CreatePngImageBytes(BitmapBufferExtensions.MinimumImageBytes);
 
         cache.Insert("thumbnail_source_exp", imageData).WaitForCompletion();
 
@@ -943,11 +901,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var imageData = new byte[128];
-        for (var i = 0; i < imageData.Length; i++)
-        {
-            imageData[i] = (byte)(i % ByteValueCount);
-        }
+        var imageData = CreateDecodableImageBytes();
 
         cache.Insert("size_valid_key", imageData).WaitForCompletion();
 
@@ -977,11 +931,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var imageData = new byte[128];
-        for (var i = 0; i < imageData.Length; i++)
-        {
-            imageData[i] = (byte)(i % ByteValueCount);
-        }
+        var imageData = CreateDecodableImageBytes();
 
         cache.Insert("size_null_bitmap_key", imageData).WaitForCompletion();
 
@@ -1010,11 +960,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var fallbackBytes = new byte[128];
-        for (var i = 0; i < fallbackBytes.Length; i++)
-        {
-            fallbackBytes[i] = (byte)(i % ByteValueCount);
-        }
+        var fallbackBytes = CreateFallbackImageBytes();
 
         var originalLoader = BitmapLoader.Current;
         BitmapLoader.Current = new NullBitmapLoader();
@@ -1041,11 +987,7 @@ public partial class ImageCacheExtensionsTests
         // Arrange
         SystemJsonSerializer serializer = new();
         using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, serializer);
-        var fallbackBytes = new byte[128];
-        for (var i = 0; i < fallbackBytes.Length; i++)
-        {
-            fallbackBytes[i] = (byte)(i % ByteValueCount);
-        }
+        var fallbackBytes = CreateFallbackImageBytes();
 
         var originalLoader = BitmapLoader.Current;
         BitmapLoader.Current = new MockBitmapLoader();
@@ -1073,7 +1015,7 @@ public partial class ImageCacheExtensionsTests
             .Throws<ArgumentNullException>();
 
     /// <summary>
-    /// Verifies that <see cref="BitmapBufferExtensions.BytesToImage"/> forwards the
+    /// Verifies that <see cref="BitmapBufferExtensions.BytesToImage(byte[], float?, float?)"/> forwards the
     /// supplied bytes through the ambient <see cref="BitmapLoader"/> and returns
     /// whatever bitmap the loader produces.
     /// </summary>
@@ -1087,7 +1029,7 @@ public partial class ImageCacheExtensionsTests
             BitmapLoader.Current = new MockBitmapLoader();
 
             var bitmap = BitmapBufferExtensions
-                .BytesToImage([0x89, 0x50, 0x4E, 0x47], desiredWidth: null, desiredHeight: null)
+                .BytesToImage(CreateDecodableImageBytes(), desiredWidth: null, desiredHeight: null)
                 .SubscribeGetValue();
 
             await Assert.That(bitmap).IsNotNull();
@@ -1100,7 +1042,7 @@ public partial class ImageCacheExtensionsTests
     }
 
     /// <summary>
-    /// Verifies that <see cref="BitmapBufferExtensions.BytesToImage"/> throws an <see cref="IOException"/>
+    /// Verifies that <see cref="BitmapBufferExtensions.BytesToImage(byte[], float?, float?)"/> throws an <see cref="IOException"/>
     /// when the ambient <see cref="BitmapLoader"/> returns <see langword="null"/>.
     /// </summary>
     /// <returns>A task.</returns>
@@ -1112,7 +1054,7 @@ public partial class ImageCacheExtensionsTests
         {
             BitmapLoader.Current = new NullBitmapLoader();
 
-            var error = BitmapBufferExtensions.BytesToImage([0x00], desiredWidth: null, desiredHeight: null)
+            var error = BitmapBufferExtensions.BytesToImage(CreateDecodableImageBytes(), desiredWidth: null, desiredHeight: null)
                 .SubscribeGetError();
 
             await Assert.That(error).IsTypeOf<IOException>();
@@ -1124,7 +1066,7 @@ public partial class ImageCacheExtensionsTests
     }
 
     /// <summary>
-    /// Verifies that <see cref="BitmapBufferExtensions.BytesToImage"/> forwards the
+    /// Verifies that <see cref="BitmapBufferExtensions.BytesToImage(byte[], float?, float?)"/> forwards the
     /// caller-supplied <c>desiredWidth</c> and <c>desiredHeight</c> arguments to the
     /// ambient <see cref="BitmapLoader"/>.
     /// </summary>
@@ -1139,7 +1081,7 @@ public partial class ImageCacheExtensionsTests
             BitmapLoader.Current = capturing;
 
             _ = BitmapBufferExtensions
-                .BytesToImage([0x01, 0x02], desiredWidth: ForwardedWidthPixels, desiredHeight: ForwardedHeightPixels)
+                .BytesToImage(CreateDecodableImageBytes(), desiredWidth: ForwardedWidthPixels, desiredHeight: ForwardedHeightPixels)
                 .SubscribeGetValue();
 
             await Assert.That(capturing.LastWidth).IsEqualTo(ForwardedWidthPixels);
@@ -1151,7 +1093,7 @@ public partial class ImageCacheExtensionsTests
         }
     }
 
-    /// <summary>Verifies that <see cref="BitmapBufferExtensions.BytesToImage"/> reads the entire byte payload it was given before handing the stream to the loader.</summary>
+    /// <summary>Verifies that decoding passes the entire byte payload to the bitmap loader.</summary>
     /// <returns>A task.</returns>
     [Test]
     public async Task BytesToImageShouldHandToLoaderAStreamOverTheSuppliedBytes()
@@ -1161,7 +1103,7 @@ public partial class ImageCacheExtensionsTests
         {
             SizeCapturingBitmapLoader capturing = new();
             BitmapLoader.Current = capturing;
-            byte[] payload = [0xDE, 0xAD, 0xBE, 0xEF];
+            var payload = CreateDecodableImageBytes();
 
             _ = BitmapBufferExtensions.BytesToImage(payload, desiredWidth: null, desiredHeight: null)
                 .SubscribeGetValue();
@@ -1373,28 +1315,37 @@ public partial class ImageCacheExtensionsTests
         }
     }
 
-    /// <summary>Creates a deterministic buffer long enough to be accepted as a decodable image.</summary>
+    /// <summary>Creates a deterministic bounded PNG buffer accepted as a decodable image.</summary>
     /// <returns>A <see cref="SeededImageByteLength"/>-byte buffer.</returns>
-    private static byte[] CreateDecodableImageBytes()
-    {
-        var buffer = new byte[SeededImageByteLength];
-        for (var i = 0; i < buffer.Length; i++)
-        {
-            buffer[i] = (byte)(i % ByteValueCount);
-        }
-
-        return buffer;
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte[] CreateDecodableImageBytes() => CreatePngImageBytes(SeededImageByteLength);
 
     /// <summary>Creates the deterministic fallback buffer used when the primary image cannot be loaded.</summary>
     /// <returns>A <see cref="FallbackImageByteLength"/>-byte buffer.</returns>
-    private static byte[] CreateFallbackImageBytes()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte[] CreateFallbackImageBytes() => CreatePngImageBytes(FallbackImageByteLength);
+
+    /// <summary>Creates a deterministic bounded PNG header with the requested encoded length.</summary>
+    /// <param name="length">The encoded buffer length.</param>
+    /// <returns>A PNG-shaped image accepted by the bitmap allocation policy.</returns>
+    private static byte[] CreatePngImageBytes(int length)
     {
-        var buffer = new byte[FallbackImageByteLength];
-        for (var i = 0; i < buffer.Length; i++)
-        {
-            buffer[i] = (byte)(i % ByteValueCount);
-        }
+        var buffer = new byte[length];
+        buffer[0] = 0x89;
+        buffer[1] = 0x50;
+        buffer[2] = 0x4E;
+        buffer[3] = 0x47;
+        buffer[4] = 0x0D;
+        buffer[5] = 0x0A;
+        buffer[6] = 0x1A;
+        buffer[7] = 0x0A;
+        buffer[11] = 0x0D;
+        buffer[12] = 0x49;
+        buffer[13] = 0x48;
+        buffer[14] = 0x44;
+        buffer[15] = 0x52;
+        buffer[19] = SeededPixelDimension;
+        buffer[23] = SeededPixelDimension;
 
         return buffer;
     }

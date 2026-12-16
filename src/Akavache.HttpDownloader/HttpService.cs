@@ -19,8 +19,14 @@ namespace Akavache;
 [System.Diagnostics.DebuggerDisplay("{HttpClient}")]
 public class HttpService : IHttpService, IDisposable
 {
+    /// <summary>Maximum decompressed response bytes accepted by the default service.</summary>
+    internal const int DefaultMaximumResponseBytes = 32 * 1024 * 1024;
+
     /// <summary>Retry count applied when a caller does not state one.</summary>
     internal const int DefaultRetryCount = 3;
+
+    /// <summary>Buffer size used to publish a response as a sequence of bytes.</summary>
+    internal const int ByteSequenceBufferSize = 8 * 1024;
 
     /// <summary>Request timeout applied when a caller does not state one.</summary>
     internal static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(15);
@@ -30,6 +36,13 @@ public class HttpService : IHttpService, IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="HttpService"/> class.</summary>
     public HttpService()
+        : this(DefaultTimeout)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="HttpService"/> class with a default body read timeout.</summary>
+    /// <param name="responseReadTimeout">The default timeout for reading the response body.</param>
+    internal HttpService(TimeSpan responseReadTimeout)
     {
         HttpClientHandler handler = new() { CheckCertificateRevocationList = true, };
         if (handler.SupportsAutomaticDecompression)
@@ -39,10 +52,25 @@ public class HttpService : IHttpService, IDisposable
         }
 
         HttpClient = new(handler);
+        ResponseReadTimeout = responseReadTimeout;
     }
 
     /// <summary>Gets or sets the HTTP client used for making web requests.</summary>
     public HttpClient HttpClient { get; set; }
+
+    /// <summary>Gets the maximum decompressed response size in bytes. The default is 32 MiB.</summary>
+    /// <remarks>A configured limit also honors a smaller <see cref="HttpClient.MaxResponseContentBufferSize"/>.
+    /// Set this property to <see langword="null"/> to remove the response size limit.</remarks>
+    public long? MaximumResponseBytes { get; init; } = DefaultMaximumResponseBytes;
+
+    /// <summary>Gets the timeout applied while streaming a response body. The default is 15 seconds.</summary>
+    /// <remarks>Set this property to <see langword="null"/> to disable the body read timer. The request timeout still applies while waiting for headers.</remarks>
+    public TimeSpan? ResponseReadTimeout { get; init; }
+
+    /// <summary>Gets the effective streaming limit, including a stricter limit configured on the client.</summary>
+    internal long? EffectiveMaximumResponseBytes => MaximumResponseBytes is { } maximum
+        ? Math.Min(maximum, HttpClient.MaxResponseContentBufferSize)
+        : null;
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -109,7 +137,7 @@ public class HttpService : IHttpService, IDisposable
         method ??= HttpMethod.Get;
         return MustBypassUrlCache(method, headers)
             ? DownloadWithoutCaching(url, method, headers, absoluteExpiration)
-            : blobCache.DownloadUrl(url.ToString(), url, method, headers, fetchAlways, absoluteExpiration);
+            : DownloadUrl(blobCache, url.ToString(), url, method, headers, fetchAlways, absoluteExpiration);
     }
 
     /// <inheritdoc />
@@ -188,7 +216,8 @@ public class HttpService : IHttpService, IDisposable
 
         method ??= HttpMethod.Get;
 
-        var doFetch = MakeWebRequest(url, method, headers).SelectMany(x => ProcessWebResponse(x, url, absoluteExpiration));
+        var doFetch = MakeWebRequest(url, method, headers)
+            .SelectMany(x => ProcessWebResponse(x, url.OriginalString, absoluteExpiration, EffectiveMaximumResponseBytes, ResponseReadTimeout));
         var fetchAndCache = doFetch.SelectMany(x => new SelectConstantObservable<RxVoid, byte[]>(blobCache.Insert(key, x, absoluteExpiration), x));
 
         var ret = !fetchAlways ? blobCache.Get(key).Catch<byte[]?, Exception>(_ => fetchAndCache).Select(static x => x ?? []) : fetchAndCache;
@@ -202,6 +231,60 @@ public class HttpService : IHttpService, IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<byte[]> DownloadUrl(IBlobCache blobCache, string key, Uri url, bool fetchAlways) =>
         DownloadUrl(blobCache, key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, (DateTimeOffset?)null);
+
+    /// <summary>Gets a URL and reads its response stream directly into a value.</summary>
+    /// <typeparam name="T">The type produced by the response reader.</typeparam>
+    /// <param name="url">The URL to download.</param>
+    /// <param name="readResponse">The asynchronous reader. Finish reading before returning and pass the supplied token to reads.</param>
+    /// <returns>An observable that fetches and reads the response on each subscription.</returns>
+    /// <remarks>The response stream supports asynchronous reads and is disposed when the reader finishes. The response is fetched without caching.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IObservable<T> DownloadUrl<T>(Uri url, Func<Stream, CancellationToken, Task<T>> readResponse) =>
+        DownloadUrl(url, HttpMethod.Get, null, readResponse, CancellationToken.None);
+
+    /// <summary>Sends a request and reads its response stream directly into a value.</summary>
+    /// <typeparam name="T">The type produced by the response reader.</typeparam>
+    /// <param name="url">The URL to download.</param>
+    /// <param name="method">The HTTP method to use.</param>
+    /// <param name="headers">Optional request headers.</param>
+    /// <param name="readResponse">The asynchronous reader. Finish reading before returning and pass the supplied token to reads.</param>
+    /// <param name="cancellationToken">The token that cancels the request and response read.</param>
+    /// <returns>An observable that fetches and reads the response on each subscription.</returns>
+    /// <remarks>The response stream supports asynchronous reads and is disposed when the reader finishes. The response is fetched without caching.</remarks>
+    public IObservable<T> DownloadUrl<T>(
+        Uri url,
+        HttpMethod method,
+        IEnumerable<KeyValuePair<string, string>>? headers,
+        Func<Stream, CancellationToken, Task<T>> readResponse,
+        CancellationToken cancellationToken)
+    {
+        ArgumentExceptionHelper.ThrowIfNull(url);
+        ArgumentExceptionHelper.ThrowIfNull(method);
+        ArgumentExceptionHelper.ThrowIfNull(readResponse);
+
+        return Signal.FromAsync(token => ReadUrlResponseAsync(url, method, headers, readResponse, token), cancellationToken);
+    }
+
+    /// <summary>Gets a URL and emits its response bytes in order as they arrive.</summary>
+    /// <param name="url">The URL to download.</param>
+    /// <returns>An observable that starts a download on each subscription. Disposing the subscription cancels the download.</returns>
+    /// <remarks>The response is fetched without caching. The configured byte limit and body read timeout apply.</remarks>
+    public IObservable<byte> StreamBytes(Uri url)
+    {
+        ArgumentExceptionHelper.ThrowIfNull(url);
+
+        return Signal.Create<byte>(async (observer, token) =>
+        {
+            _ = await ReadUrlResponseAsync(
+                url,
+                HttpMethod.Get,
+                null,
+                (stream, readToken) => PublishResponseBytesAsync(stream, observer, readToken),
+                token).ConfigureAwait(false);
+            observer.OnCompleted();
+            return EmptyDisposable.Instance;
+        });
+    }
 
     /// <inheritdoc />
     public void Dispose()
@@ -235,10 +318,40 @@ public class HttpService : IHttpService, IDisposable
     /// <param name="url">The original request URL, used in error messages.</param>
     /// <param name="absoluteExpiration">The requested absolute expiration, used in error messages.</param>
     /// <returns>An observable that emits the response bytes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<byte[]> ProcessWebResponse(HttpResponseMessage responseMessage, string url, DateTimeOffset? absoluteExpiration) =>
-        !responseMessage.IsSuccessStatusCode
-            ? new ImmediateThrowSignal<byte[]>(new HttpRequestException($"[{responseMessage.StatusCode}] Http Failure to {url} with expiry {absoluteExpiration}: {responseMessage.ReasonPhrase}"))
-            : Signal.FromAsync(() => responseMessage.Content.ReadAsByteArrayAsync());
+        ProcessWebResponse(responseMessage, url, absoluteExpiration, DefaultMaximumResponseBytes, DefaultTimeout);
+
+    /// <summary>Streams a successful response through a decompressed-byte limit.</summary>
+    /// <param name="responseMessage">The HTTP response to process.</param>
+    /// <param name="url">The original request URL, used in error messages.</param>
+    /// <param name="absoluteExpiration">The requested absolute expiration, used in error messages.</param>
+    /// <param name="maximumResponseBytes">The maximum number of response bytes to accept.</param>
+    /// <param name="timeout">The timeout applied while reading the response stream.</param>
+    /// <returns>An observable that emits the bounded response bytes.</returns>
+    internal static IObservable<byte[]> ProcessWebResponse(
+        HttpResponseMessage responseMessage,
+        string url,
+        DateTimeOffset? absoluteExpiration,
+        long? maximumResponseBytes,
+        TimeSpan? timeout)
+    {
+        if (!responseMessage.IsSuccessStatusCode)
+        {
+            var exception = new HttpRequestException($"[{responseMessage.StatusCode}] Http Failure to {url} with expiry {absoluteExpiration}: {responseMessage.ReasonPhrase}");
+            responseMessage.Dispose();
+            return new ImmediateThrowSignal<byte[]>(exception);
+        }
+
+        return Signal.FromAsync(async cancellationToken =>
+        {
+            using (responseMessage)
+            {
+                return await ReadResponseAsync(responseMessage, url, maximumResponseBytes, timeout, BufferResponseAsync, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        });
+    }
 
     /// <summary>Reads the response body as a byte array, throwing if the response status indicates failure.</summary>
     /// <param name="responseMessage">The HTTP response to process.</param>
@@ -249,12 +362,131 @@ public class HttpService : IHttpService, IDisposable
     internal static IObservable<byte[]> ProcessWebResponse(HttpResponseMessage responseMessage, Uri url, DateTimeOffset? absoluteExpiration) =>
         ProcessWebResponse(responseMessage, url.OriginalString, absoluteExpiration);
 
+    /// <summary>Runs a reader against the response stream with the service's body limits.</summary>
+    /// <typeparam name="T">The type produced by the response reader.</typeparam>
+    /// <param name="responseMessage">The response whose content is read.</param>
+    /// <param name="url">The request URL used in limit errors.</param>
+    /// <param name="maximumResponseBytes">The largest accepted response body.</param>
+    /// <param name="timeout">The timeout applied to streaming reads.</param>
+    /// <param name="readResponse">The reader that consumes the response stream.</param>
+    /// <param name="cancellationToken">An optional caller cancellation token.</param>
+    /// <returns>The result produced by the reader.</returns>
+    /// <exception cref="HttpRequestException">The response body exceeds the configured byte limit.</exception>
+    /// <exception cref="TimeoutException">The response body read times out.</exception>
+    /// <exception cref="OperationCanceledException">The caller cancels the response body read.</exception>
+    internal static async Task<T> ReadResponseAsync<T>(
+        HttpResponseMessage responseMessage,
+        string url,
+        long? maximumResponseBytes,
+        TimeSpan? timeout,
+        Func<Stream, CancellationToken, Task<T>> readResponse,
+        CancellationToken cancellationToken)
+    {
+        var limit = maximumResponseBytes.GetValueOrDefault(long.MaxValue);
+        if (limit < 0 || responseMessage.Content.Headers.ContentLength > limit)
+        {
+            throw ResponseTooLarge(url, limit);
+        }
+
+        using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (timeout > TimeSpan.Zero)
+        {
+            linkedCancellation.CancelAfter(timeout.Value);
+        }
+
+        try
+        {
+#if NETFRAMEWORK
+            using var responseStream = await responseMessage.Content.ReadAsStreamAsync().ConfigureAwait(false);
+            using HttpResponseBodyStream stream = new(responseStream, url, limit, linkedCancellation.Token);
+#else
+            await using var responseStream = await responseMessage.Content.ReadAsStreamAsync(linkedCancellation.Token).ConfigureAwait(false);
+            await using HttpResponseBodyStream stream = new(responseStream, url, limit, linkedCancellation.Token);
+#endif
+            return await readResponse(stream, linkedCancellation.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException exception) when (linkedCancellation.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"HTTP response body from {url} exceeded the {timeout} read timeout.", exception);
+        }
+    }
+
+    /// <summary>Buffers the response for the byte-oriented blob cache API.</summary>
+    /// <param name="stream">The bounded response stream.</param>
+    /// <param name="cancellationToken">The token that cancels the copy.</param>
+    /// <returns>The bytes to store in the cache.</returns>
+    internal static async Task<byte[]> BufferResponseAsync(Stream stream, CancellationToken cancellationToken)
+    {
+#if NETFRAMEWORK
+        const int CopyBufferSize = 81_920;
+        using MemoryStream body = new();
+        await stream.CopyToAsync(body, CopyBufferSize, cancellationToken).ConfigureAwait(false);
+#else
+        await using MemoryStream body = new();
+        await stream.CopyToAsync(body, cancellationToken).ConfigureAwait(false);
+#endif
+        return body.ToArray();
+    }
+
+    /// <summary>Notifies the observer as each response block arrives.</summary>
+    /// <param name="stream">The bounded response stream.</param>
+    /// <param name="observer">The observer receiving response bytes in order.</param>
+    /// <param name="cancellationToken">The token that cancels the download and stops notifications.</param>
+    /// <returns>A completion signal after the last byte.</returns>
+    internal static async Task<RxVoid> PublishResponseBytesAsync(Stream stream, IObserver<byte> observer, CancellationToken cancellationToken)
+    {
+        var buffer = new byte[ByteSequenceBufferSize];
+        int count;
+#if NETFRAMEWORK
+        while ((count = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false)) != 0)
+#else
+        while ((count = await stream.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false)) != 0)
+#endif
+        {
+            for (var index = 0; index < count; index++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                observer.OnNext(buffer[index]);
+            }
+        }
+
+        return default;
+    }
+
+    /// <summary>Creates the consistent exception used when a response exceeds its byte limit.</summary>
+    /// <param name="url">The request URL.</param>
+    /// <param name="maximumResponseBytes">The configured byte limit.</param>
+    /// <returns>An HTTP request exception describing the rejected response.</returns>
+    internal static HttpRequestException ResponseTooLarge(string url, long maximumResponseBytes) =>
+        new($"HTTP response body from {url} exceeds the {maximumResponseBytes}-byte limit.");
+
     /// <summary>Determines whether a request variant is unsafe to store under a URL-only key.</summary>
     /// <param name="method">The effective HTTP method.</param>
     /// <param name="headers">The caller-supplied HTTP request headers.</param>
     /// <returns><see langword="true"/> when the request must bypass the URL-only cache.</returns>
     internal static bool MustBypassUrlCache(HttpMethod method, IEnumerable<KeyValuePair<string, string>>? headers) =>
         !HttpMethod.Get.Equals(method) || headers is not null;
+
+    /// <summary>Sends a request and owns the response for the lifetime of the reader.</summary>
+    /// <typeparam name="T">The type produced by the response reader.</typeparam>
+    /// <param name="url">The URL to download.</param>
+    /// <param name="method">The HTTP method to use.</param>
+    /// <param name="headers">Optional request headers.</param>
+    /// <param name="readResponse">The reader that consumes the response stream.</param>
+    /// <param name="cancellationToken">The token that cancels the request and response read.</param>
+    /// <returns>The result produced by the reader.</returns>
+    internal async Task<T> ReadUrlResponseAsync<T>(
+        Uri url,
+        HttpMethod method,
+        IEnumerable<KeyValuePair<string, string>>? headers,
+        Func<Stream, CancellationToken, Task<T>> readResponse,
+        CancellationToken cancellationToken)
+    {
+        using var response = await MakeWebRequest(url, method, headers).ToTask(cancellationToken).ConfigureAwait(false);
+        _ = response.EnsureSuccessStatusCode();
+        return await ReadResponseAsync(response, url.OriginalString, EffectiveMaximumResponseBytes, ResponseReadTimeout, readResponse, cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     /// <summary>Downloads a string URL through the URL-only request-variant policy.</summary>
     /// <param name="blobCache">The cache to download into.</param>
@@ -279,7 +511,7 @@ public class HttpService : IHttpService, IDisposable
         method ??= HttpMethod.Get;
         return MustBypassUrlCache(method, headers)
             ? DownloadWithoutCaching(new(url), method, headers, absoluteExpiration)
-            : blobCache.DownloadUrlFromString(url, url, method, headers, fetchAlways, absoluteExpiration);
+            : DownloadKeyedStringUrl(blobCache, url, url, method, headers, fetchAlways, absoluteExpiration);
     }
 
     /// <summary>Downloads a request variant without consulting or populating the shared URL cache.</summary>
@@ -294,7 +526,8 @@ public class HttpService : IHttpService, IDisposable
         IEnumerable<KeyValuePair<string, string>>? headers,
         DateTimeOffset? absoluteExpiration)
     {
-        var download = MakeWebRequest(url, method, headers).SelectMany(x => ProcessWebResponse(x, url, absoluteExpiration));
+        var download = MakeWebRequest(url, method, headers)
+            .SelectMany(x => ProcessWebResponse(x, url.OriginalString, absoluteExpiration, EffectiveMaximumResponseBytes, ResponseReadTimeout));
         var conn = download.Multicast(new AsyncSignal<byte[]>());
         _ = conn.Connect();
         return conn;
@@ -350,18 +583,15 @@ public class HttpService : IHttpService, IDisposable
         int retries,
         TimeSpan? timeout)
     {
-        var request = Signal.Defer(() =>
+        var request = Signal.FromAsync(async cancellationToken =>
         {
-            var httpRequest = CreateWebRequest(uri, method, headers);
-
-            if (content is null)
+            using var httpRequest = CreateWebRequest(uri, method, headers);
+            if (content is not null)
             {
-                return Signal.FromAsync(() => HttpClient.SendAsync(httpRequest));
+                httpRequest.Content = new StringContent(content);
             }
 
-            httpRequest.Content = new StringContent(content);
-
-            return Signal.FromAsync(() => HttpClient.SendAsync(httpRequest));
+            return await HttpClient.SendAsync(httpRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         });
 
         var timedRequest = request.Timeout(timeout ?? DefaultTimeout, CacheDatabase.TaskpoolScheduler);
@@ -404,7 +634,8 @@ public class HttpService : IHttpService, IDisposable
 
         method ??= HttpMethod.Get;
 
-        var doFetch = MakeWebRequest(new(url), method, headers).SelectMany(x => ProcessWebResponse(x, url, absoluteExpiration));
+        var doFetch = MakeWebRequest(new(url), method, headers)
+            .SelectMany(x => ProcessWebResponse(x, url, absoluteExpiration, EffectiveMaximumResponseBytes, ResponseReadTimeout));
         var fetchAndCache = doFetch.SelectMany(x => new SelectConstantObservable<RxVoid, byte[]>(blobCache.Insert(key, x, absoluteExpiration), x));
 
         var ret = !fetchAlways ? blobCache.Get(key).Catch<byte[]?, Exception>(_ => fetchAndCache) : fetchAndCache;
@@ -447,6 +678,7 @@ public class HttpService : IHttpService, IDisposable
         /// <param name="retries">The number of retry attempts to use.</param>
         /// <param name="timeout">The timeout duration to use.</param>
         public FastHttpService(int retries, TimeSpan timeout)
+            : base(timeout)
         {
             _retries = retries;
             _timeout = timeout;
