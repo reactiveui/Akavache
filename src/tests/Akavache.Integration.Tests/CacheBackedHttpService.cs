@@ -22,11 +22,14 @@ namespace Akavache.Integration.Tests;
 /// </summary>
 internal sealed class CacheBackedHttpService : IHttpService
 {
-    /// <summary>Byte length of the payload a simulated download produces. Above the 64-byte minimum a decodable image must meet, and different from the images the tests seed.</summary>
+    /// <summary>The width and height of the simulated downloaded image.</summary>
+    internal const byte DownloadedPixelDimension = 100;
+
+    /// <summary>Downloaded payload length.</summary>
     internal const int DownloadedPayloadLength = 96;
 
     /// <summary>The payload every simulated download produces.</summary>
-    private static readonly byte[] DownloadedPayload = new byte[DownloadedPayloadLength];
+    private static readonly byte[] DownloadedPayload = CreateDownloadedPayload();
 
     /// <summary>Gets the number of simulated downloads performed so far.</summary>
     internal int DownloadCount { get; private set; }
@@ -182,6 +185,29 @@ internal sealed class CacheBackedHttpService : IHttpService
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<byte[]> DownloadUrl(IBlobCache blobCache, string key, Uri url, bool fetchAlways) =>
         DownloadUrl(blobCache, key, url, (HttpMethod?)null, (IEnumerable<KeyValuePair<string, string>>?)null, fetchAlways, (DateTimeOffset?)null);
+
+    /// <summary>Creates the bounded PNG-shaped payload emitted by simulated downloads.</summary>
+    /// <returns>A payload with valid dimensions and the documented byte length.</returns>
+    private static byte[] CreateDownloadedPayload()
+    {
+        var payload = new byte[DownloadedPayloadLength];
+        payload[0] = 0x89;
+        payload[1] = 0x50;
+        payload[2] = 0x4E;
+        payload[3] = 0x47;
+        payload[4] = 0x0D;
+        payload[5] = 0x0A;
+        payload[6] = 0x1A;
+        payload[7] = 0x0A;
+        payload[11] = 0x0D;
+        payload[12] = 0x49;
+        payload[13] = 0x48;
+        payload[14] = 0x44;
+        payload[15] = 0x52;
+        payload[19] = DownloadedPixelDimension;
+        payload[23] = DownloadedPixelDimension;
+        return payload;
+    }
 
     /// <summary>Records the request arguments and serves the response from the cache unless the caller demanded a fresh fetch.</summary>
     /// <param name="blobCache">The cache the request was made against.</param>

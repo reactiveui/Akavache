@@ -5,6 +5,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 #if REACTIVE_SHIM
@@ -28,6 +29,9 @@ public class SystemJsonSerializer : ISerializer
 
     /// <inheritdoc/>
     public DateTimeKind? ForcedDateTimeKind { get; set; }
+
+    /// <summary>Gets the generated metadata used when this serializer is configured with a JSON context.</summary>
+    internal JsonSerializerContext? Context { get; init; }
 
     /// <summary>
     /// Deserializes from bytes using the provided <see cref="JsonTypeInfo{T}"/> for
@@ -63,18 +67,18 @@ public class SystemJsonSerializer : ISerializer
             return default;
         }
 
-        var options = GetEffectiveOptions();
-        return JsonSerializer.Deserialize<T>(bytes, options);
+        return Context is { } context
+            ? DeserializeAot(bytes, GetTypeInfo<T>(context))
+            : JsonSerializer.Deserialize<T>(bytes, GetEffectiveOptions());
     }
 
     /// <inheritdoc/>
     [RequiresUnreferencedCode("Reflection-based JSON serialization. For AOT, use the JsonTypeInfo overload.")]
     [RequiresDynamicCode("Reflection-based JSON serialization. For AOT, use the JsonTypeInfo overload.")]
-    public byte[] Serialize<T>(T item)
-    {
-        var options = GetEffectiveOptions();
-        return JsonSerializer.SerializeToUtf8Bytes(item, options);
-    }
+    public byte[] Serialize<T>(T item) =>
+        Context is { } context
+            ? SerializeAot(item, GetTypeInfo<T>(context))
+            : JsonSerializer.SerializeToUtf8Bytes(item, GetEffectiveOptions());
 
     /// <summary>Gets the effective JsonSerializerOptions for this serializer.</summary>
     /// <returns>The configured JsonSerializerOptions.</returns>
@@ -84,4 +88,13 @@ public class SystemJsonSerializer : ISerializer
         // Clone options to avoid modifying the original
         return new(Options ?? SerializerDefaults);
     }
+
+    /// <summary>Looks up metadata for the declared type in the configured context.</summary>
+    /// <typeparam name="T">The declared type.</typeparam>
+    /// <param name="context">The source-generated context.</param>
+    /// <returns>The metadata for the declared type.</returns>
+    /// <exception cref="NotSupportedException">The context does not register the declared type.</exception>
+    internal static JsonTypeInfo<T> GetTypeInfo<T>(JsonSerializerContext context) =>
+        context.GetTypeInfo(typeof(T)) as JsonTypeInfo<T>
+        ?? throw new NotSupportedException($"No generated JSON metadata is registered for {typeof(T)}.");
 }

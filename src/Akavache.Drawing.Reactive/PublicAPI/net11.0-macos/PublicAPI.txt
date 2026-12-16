@@ -68,6 +68,14 @@ public static class BitmapImageExtensions
         public System.IObservable<byte[]> ImageToBytes() { }
     }
 }
+[System.Diagnostics.DebuggerDisplay("Bytes = {MaximumEncodedBytes}, Dimension = {MaximumDimension}, Pixels = {MaximumPixels}")]
+public sealed class ImageDecodeLimits
+{
+    public ImageDecodeLimits() { }
+    public uint MaximumDimension { get; init; }
+    public int MaximumEncodedBytes { get; init; }
+    public ulong MaximumPixels { get; init; }
+}
 public static class ImageCacheExtensions
 {
     extension(Akavache.Reactive.IBlobCache blobCache)
@@ -99,6 +107,7 @@ public static class ImageCacheExtensions
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public System.IObservable<System.Reactive.Unit> PreloadImagesFromUrls(System.Collections.Generic.IEnumerable<string> urls) { }
         public System.IObservable<System.Reactive.Unit> PreloadImagesFromUrls(System.Collections.Generic.IEnumerable<string> urls, System.DateTimeOffset? absoluteExpiration) { }
+        public void SetImageDecodeLimits(Akavache.Reactive.Drawing.ImageDecodeLimits? limits) { }
     }
 }
 [System.Diagnostics.DebuggerDisplay("Width: {Width}, Height: {Height}")]

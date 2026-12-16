@@ -4,6 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 #if REACTIVE_SHIM
 namespace Akavache.Reactive.SystemTextJson;
@@ -41,6 +42,21 @@ public static class AkavacheBuilderExtensions
 
             _ = builder.WithSerializer(() => new SystemJsonSerializer { Options = settings });
             UniversalSerializer.RegisterSerializer(() => new SystemJsonSerializer { Options = settings });
+            return builder;
+        }
+
+        /// <summary>Configures the shared JSON serializer to resolve declared types from a source-generated context.</summary>
+        /// <param name="context">The context containing the metadata for all types serialized by this builder.</param>
+        /// <returns>The builder instance for fluent configuration.</returns>
+        public IAkavacheBuilder WithSerializerSystemTextJsonContext(JsonSerializerContext context)
+        {
+            ArgumentExceptionHelper.ThrowIfNull(builder);
+            ArgumentExceptionHelper.ThrowIfNull(context);
+
+            SystemJsonSerializer CreateSerializer() => new() { Context = context, Options = context.Options };
+
+            _ = builder.WithSerializer(CreateSerializer);
+            UniversalSerializer.RegisterSerializer(CreateSerializer);
             return builder;
         }
 

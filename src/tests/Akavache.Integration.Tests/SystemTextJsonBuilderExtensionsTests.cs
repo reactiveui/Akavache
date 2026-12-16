@@ -70,6 +70,20 @@ public class SystemTextJsonBuilderExtensionsTests
         await Assert.That(builder.SerializerTypeName).IsNotNull();
     }
 
+    /// <summary>Uses the configured generated metadata for the shared serializer and rejects unregistered types.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WithSerializerSystemTextJsonContextShouldUseGeneratedMetadata()
+    {
+        var builder = CreateBuilder("WithSerializerSystemTextJsonContext");
+        _ = builder.WithSerializerSystemTextJsonContext(SerializerTestContext.Default);
+
+        var serializer = builder.Serializer!;
+        var bytes = serializer.Serialize("generated");
+        await Assert.That(serializer.Deserialize<string>(bytes)).IsEqualTo("generated");
+        await Assert.That(() => serializer.Serialize(Guid.Empty)).Throws<NotSupportedException>();
+    }
+
     /// <summary>Tests UseSystemTextJsonSerializer(configure) throws on null builder.</summary>
     /// <returns>A task.</returns>
     [Test]

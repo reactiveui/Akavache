@@ -14,10 +14,21 @@ namespace Akavache.Drawing;
 /// <summary>Advanced image caching and manipulation extensions.</summary>
 public static class ImageCacheExtensions
 {
+    /// <summary>Per-cache decode settings that do not extend the lifetime of the cache.</summary>
+    private static readonly ConditionalWeakTable<IBlobCache, DecodePolicy> DecodePolicies = new();
+
     /// <summary>Extension members for <c>IBlobCache</c>.</summary>
     /// <param name="blobCache">The blob cache to load images from.</param>
     extension(IBlobCache blobCache)
     {
+        /// <summary>Sets the limits for bitmap loads from this cache, including URL loads, fallback images, and size queries.</summary>
+        /// <param name="limits">The decode limits, or <see langword="null"/> to restore legacy decoding. Pass a new <see cref="ImageDecodeLimits"/> to restore the defaults.</param>
+        public void SetImageDecodeLimits(ImageDecodeLimits? limits)
+        {
+            ArgumentExceptionHelper.ThrowIfNull(blobCache);
+            DecodePolicies.GetValue(blobCache, static _ => new()).Limits = limits;
+        }
+
         /// <summary>Load multiple images from the cache with specified keys.</summary>
         /// <param name="keys">The keys to look up in the cache.</param>
         /// <returns>An observable sequence of key-bitmap pairs.</returns>
@@ -101,7 +112,7 @@ public static class ImageCacheExtensions
             ArgumentExceptionHelper.ThrowIfNull(fallbackImageBytes);
 
             return blobCache.LoadImage(key, desiredWidth, desiredHeight)
-                .Catch<IBitmap, Exception>(_ => fallbackImageBytes.BytesToImage(desiredWidth, desiredHeight));
+                .Catch<IBitmap, Exception>(_ => fallbackImageBytes.BytesToImage(desiredWidth, desiredHeight, blobCache.GetImageDecodeLimits()));
         }
 
         /// <summary>Load an image from URL with automatic fallback to a default image if loading fails.</summary>
@@ -156,7 +167,7 @@ public static class ImageCacheExtensions
             ArgumentExceptionHelper.ThrowIfNull(fallbackImageBytes);
 
             return blobCache.LoadImageFromStringUrl(url, fetchAlways, desiredWidth, desiredHeight, absoluteExpiration)
-                .Catch<IBitmap, Exception>(_ => fallbackImageBytes.BytesToImage(desiredWidth, desiredHeight));
+                .Catch<IBitmap, Exception>(_ => fallbackImageBytes.BytesToImage(desiredWidth, desiredHeight, blobCache.GetImageDecodeLimits()));
         }
 
         /// <summary>Create a thumbnail version of an image and cache it separately.</summary>
@@ -191,9 +202,10 @@ public static class ImageCacheExtensions
         {
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
 
+            var limits = blobCache.GetImageDecodeLimits();
             return blobCache.Get(key)
-                .SelectMany(BitmapBufferExtensions.ThrowOnNullOrBadImageBuffer)
-                .SelectMany(BitmapBufferExtensions.LoadBitmapSize);
+                .SelectMany(bytes => bytes.ThrowOnNullOrBadImageBuffer(limits))
+                .SelectMany(bytes => bytes.LoadBitmapSize(limits));
         }
 
         /// <summary>Clear all cached images that match a specific pattern.</summary>
@@ -210,5 +222,21 @@ public static class ImageCacheExtensions
                 .IgnoreElements()
                 .Concat(ImmutableReturnRxVoidSignal.Instance);
         }
+
+        /// <summary>Gets the decode limits for this cache.</summary>
+        /// <returns>The configured limits, or <see langword="null"/> when disabled.</returns>
+        internal ImageDecodeLimits? GetImageDecodeLimits() =>
+            DecodePolicies.TryGetValue(blobCache, out var policy) ? policy.Limits : ImageDecodeLimits.Default;
+    }
+
+    /// <summary>Holds the current decode limits, including an explicit opt-out.</summary>
+    private sealed class DecodePolicy
+    {
+        /// <summary>Gets or sets the limits with visibility across concurrent loads.</summary>
+        internal ImageDecodeLimits? Limits
+        {
+            get => Volatile.Read(ref field);
+            set => Volatile.Write(ref field, value);
+        } = ImageDecodeLimits.Default;
     }
 }

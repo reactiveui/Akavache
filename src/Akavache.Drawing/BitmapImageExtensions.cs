@@ -71,10 +71,11 @@ public static class BitmapImageExtensions
         {
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
 
+            var limits = blobCache.GetImageDecodeLimits();
             return blobCache.Get(key)
                 .SelectManyThen(
-                    BitmapBufferExtensions.ThrowOnNullOrBadImageBuffer,
-                    x => x.BytesToImage(desiredWidth, desiredHeight));
+                    x => x.ThrowOnNullOrBadImageBuffer(limits),
+                    x => x.BytesToImage(desiredWidth, desiredHeight, limits));
         }
 
         /// <summary>
@@ -221,7 +222,7 @@ public static class BitmapImageExtensions
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
 
             return blobCache.DownloadUrl(url, fetchAlways: fetchAlways, absoluteExpiration: absoluteExpiration)
-                .SelectManyThen(BitmapBufferExtensions.ThrowOnBadImageBuffer, x => x.BytesToImage(desiredWidth, desiredHeight));
+                .ToDecodedBitmap(desiredWidth, desiredHeight, blobCache.GetImageDecodeLimits());
         }
 
         /// <summary>
@@ -378,7 +379,7 @@ public static class BitmapImageExtensions
             ArgumentExceptionHelper.ThrowIfNull(blobCache);
 
             return blobCache.DownloadUrl(key, url, fetchAlways: fetchAlways, absoluteExpiration: absoluteExpiration)
-                .SelectManyThen(BitmapBufferExtensions.ThrowOnBadImageBuffer, x => x.BytesToImage(desiredWidth, desiredHeight));
+                .ToDecodedBitmap(desiredWidth, desiredHeight, blobCache.GetImageDecodeLimits());
         }
 
         /// <summary>Save an image to the blob cache.</summary>
@@ -416,7 +417,7 @@ public static class BitmapImageExtensions
             ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
 
             return blobCache.DownloadUrl(new Uri(url), fetchAlways: fetchAlways, absoluteExpiration: absoluteExpiration)
-                .ToDecodedBitmap(desiredWidth, desiredHeight);
+                .ToDecodedBitmap(desiredWidth, desiredHeight, blobCache.GetImageDecodeLimits());
         }
 
         /// <summary>Downloads an image from a string URL under an explicit cache key and decodes it.</summary>
@@ -434,7 +435,7 @@ public static class BitmapImageExtensions
             ArgumentValidation.ThrowIfNullOrWhiteSpace(url);
 
             return blobCache.DownloadUrl(key, new Uri(url), fetchAlways: fetchAlways, absoluteExpiration: absoluteExpiration)
-                .ToDecodedBitmap(desiredWidth, desiredHeight);
+                .ToDecodedBitmap(desiredWidth, desiredHeight, blobCache.GetImageDecodeLimits());
         }
     }
 
@@ -445,12 +446,15 @@ public static class BitmapImageExtensions
         /// <summary>Validates the downloaded bytes as an image and decodes them into a bitmap.</summary>
         /// <param name="desiredWidth">The desired width.</param>
         /// <param name="desiredHeight">The desired height.</param>
+        /// <param name="limits">The decode limits, or <see langword="null"/> to use legacy image validation.</param>
         /// <returns>A Future result representing the bitmap image.</returns>
-        internal IObservable<IBitmap> ToDecodedBitmap(float? desiredWidth, float? desiredHeight)
+        internal IObservable<IBitmap> ToDecodedBitmap(float? desiredWidth, float? desiredHeight, ImageDecodeLimits? limits)
         {
             ArgumentExceptionHelper.ThrowIfNull(downloaded);
 
-            return downloaded.SelectManyThen(BitmapBufferExtensions.ThrowOnBadImageBuffer, x => x.BytesToImage(desiredWidth, desiredHeight));
+            return downloaded.SelectManyThen(
+                x => x.ThrowOnBadImageBuffer(limits),
+                x => x.BytesToImage(desiredWidth, desiredHeight, limits));
         }
     }
 }
