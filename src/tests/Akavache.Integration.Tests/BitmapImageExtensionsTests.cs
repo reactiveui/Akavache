@@ -389,6 +389,17 @@ public class BitmapImageExtensionsTests
         await Assert.That(error).IsTypeOf<InvalidOperationException>();
     }
 
+    /// <summary>Rejects unsupported image data before looking up its bitmap size.</summary>
+    /// <returns>A task representing the assertion.</returns>
+    [Test]
+    public async Task LoadBitmapSizeShouldRejectUnsupportedImageData()
+    {
+        var unsupported = new byte[BitmapBufferExtensions.MinimumImageBytes];
+        var error = BitmapBufferExtensions.LoadBitmapSize(unsupported).SubscribeGetError();
+
+        await Assert.That(error).IsTypeOf<InvalidOperationException>();
+    }
+
     /// <summary>Applies custom limits to cached images and allows explicit opt-out on the same cache.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

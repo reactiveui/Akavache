@@ -394,6 +394,7 @@ public class HttpService : IHttpService, IDisposable
             linkedCancellation.CancelAfter(timeout.Value);
         }
 
+        T result;
         try
         {
 #if NETFRAMEWORK
@@ -403,12 +404,14 @@ public class HttpService : IHttpService, IDisposable
             await using var responseStream = await responseMessage.Content.ReadAsStreamAsync(linkedCancellation.Token).ConfigureAwait(false);
             await using HttpResponseBodyStream stream = new(responseStream, url, limit, linkedCancellation.Token);
 #endif
-            return await readResponse(stream, linkedCancellation.Token).ConfigureAwait(false);
+            result = await readResponse(stream, linkedCancellation.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException exception) when (linkedCancellation.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             throw new TimeoutException($"HTTP response body from {url} exceeded the {timeout} read timeout.", exception);
         }
+
+        return result;
     }
 
     /// <summary>Buffers the response for the byte-oriented blob cache API.</summary>
