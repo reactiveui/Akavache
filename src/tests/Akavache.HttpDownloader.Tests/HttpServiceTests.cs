@@ -1011,9 +1011,11 @@ public partial class HttpServiceTests
         var download = service.DownloadUrl(cache, new Uri(SampleUrl), HttpMethod.Post, headers: null, fetchAlways: true, absoluteExpiration: null);
         await Assert.That(handler.SendCount).IsEqualTo(0);
 
-        using var subscription = download.Subscribe(static _ => { }, static _ => { });
-        await handler.Started.WaitAsync(TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds));
-        subscription.Dispose();
+        using (download.Subscribe(static _ => { }, static _ => { }))
+        {
+            await handler.Started.WaitAsync(TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds));
+        }
+
         await handler.Canceled.WaitAsync(TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds));
 
         using (Assert.Multiple())
