@@ -532,6 +532,45 @@ public class HttpService : IHttpService, IDisposable
         return download.Multicast(new AsyncSignal<byte[]>()).RefCount();
     }
 
+    /// <summary>Sends one request attempt with linked caller and timeout cancellation.</summary>
+    /// <param name="uri">The URI to make the request to.</param>
+    /// <param name="method">The HTTP method to use for the request.</param>
+    /// <param name="headers">Optional HTTP headers to include in the request.</param>
+    /// <param name="content">Optional content to send with the request.</param>
+    /// <param name="timeout">The timeout duration for this attempt.</param>
+    /// <param name="cancellationToken">The token canceled when the observable subscription is disposed.</param>
+    /// <returns>The response after its headers arrive.</returns>
+    /// <exception cref="TimeoutException">The request does not produce response headers before the configured timeout.</exception>
+    internal async Task<HttpResponseMessage> SendRequestAttemptAsync(
+        Uri uri,
+        HttpMethod method,
+        IEnumerable<KeyValuePair<string, string>>? headers,
+        string? content,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        using var attemptCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (timeout != Timeout.InfiniteTimeSpan)
+        {
+            attemptCancellation.CancelAfter(timeout);
+        }
+
+        try
+        {
+            using var httpRequest = CreateWebRequest(uri, method, headers);
+            if (content is not null)
+            {
+                httpRequest.Content = new StringContent(content);
+            }
+
+            return await HttpClient.SendAsync(httpRequest, HttpCompletionOption.ResponseHeadersRead, attemptCancellation.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException exception) when (attemptCancellation.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"HTTP request to {uri} exceeded the {timeout} timeout.", exception);
+        }
+    }
+
     /// <summary>Makes a web request to the specified URI.</summary>
     /// <param name="uri">The URI to make the request to.</param>
     /// <param name="method">The HTTP method to use for the request.</param>
@@ -588,7 +627,7 @@ public class HttpService : IHttpService, IDisposable
 
         return Signal.FromAsync(async cancellationToken =>
         {
-            for (var attempt = 1; ; attempt++)
+            for (var attempt = 1; true; attempt++)
             {
                 try
                 {
@@ -600,45 +639,6 @@ public class HttpService : IHttpService, IDisposable
                 }
             }
         });
-    }
-
-    /// <summary>Sends one request attempt with linked caller and timeout cancellation.</summary>
-    /// <param name="uri">The URI to make the request to.</param>
-    /// <param name="method">The HTTP method to use for the request.</param>
-    /// <param name="headers">Optional HTTP headers to include in the request.</param>
-    /// <param name="content">Optional content to send with the request.</param>
-    /// <param name="timeout">The timeout duration for this attempt.</param>
-    /// <param name="cancellationToken">The token canceled when the observable subscription is disposed.</param>
-    /// <returns>The response after its headers arrive.</returns>
-    /// <exception cref="TimeoutException">The request does not produce response headers before the configured timeout.</exception>
-    internal async Task<HttpResponseMessage> SendRequestAttemptAsync(
-        Uri uri,
-        HttpMethod method,
-        IEnumerable<KeyValuePair<string, string>>? headers,
-        string? content,
-        TimeSpan timeout,
-        CancellationToken cancellationToken)
-    {
-        using var attemptCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        if (timeout != Timeout.InfiniteTimeSpan)
-        {
-            attemptCancellation.CancelAfter(timeout);
-        }
-
-        try
-        {
-            using var httpRequest = CreateWebRequest(uri, method, headers);
-            if (content is not null)
-            {
-                httpRequest.Content = new StringContent(content);
-            }
-
-            return await HttpClient.SendAsync(httpRequest, HttpCompletionOption.ResponseHeadersRead, attemptCancellation.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException exception) when (attemptCancellation.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
-        {
-            throw new TimeoutException($"HTTP request to {uri} exceeded the {timeout} timeout.", exception);
-        }
     }
 
     /// <summary>Releases the resources used by the <see cref="HttpService"/>.</summary>
