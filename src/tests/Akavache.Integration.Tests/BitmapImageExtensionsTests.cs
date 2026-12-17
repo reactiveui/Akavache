@@ -405,7 +405,7 @@ public class BitmapImageExtensionsTests
     [Test]
     public async Task LoadImageShouldApplyConfiguredLimitsAndAllowOptOut()
     {
-        var cacheKey = nameof(LoadImageShouldApplyConfiguredLimitsAndAllowOptOut);
+        var cacheKey = Guid.NewGuid().ToString("N");
         using var fixture = CreateSeededImageFixture(cacheKey);
         fixture.Cache.SetImageDecodeLimits(new() { MaximumEncodedBytes = SeededImageByteLength - 1 });
 
