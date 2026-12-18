@@ -901,7 +901,7 @@ public partial class HttpServiceTests
 
     /// <summary>
     /// Tests MakeWebRequest with non-null content subscribes and executes the StringContent assignment and SendAsync call.
-    /// Uses retries >= 1 so Retry() actually subscribes to the Defer observable and runs its body.
+    /// Uses one attempt so the request body is created by the sequential attempt loop.
     /// </summary>
     /// <returns>A task.</returns>
     [Test]
@@ -925,11 +925,11 @@ public partial class HttpServiceTests
     }
 
     /// <summary>
-    /// Tests MakeWebRequest with non-null content via the fully-routed retry path (retries=2) to ensure the Defer body and StringContent/SendAsync lines are exercised.
+    /// Tests MakeWebRequest with non-null content via the fully-routed retry path to exercise repeated StringContent and SendAsync calls.
     /// </summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task MakeWebRequestWithContentAndRetriesShouldExecuteDeferBody()
+    public async Task MakeWebRequestWithContentAndRetriesShouldExecuteRequestLoop()
     {
         TestableHttpService service = new();
 
@@ -948,10 +948,10 @@ public partial class HttpServiceTests
         _ = mre.Wait(TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds));
     }
 
-    /// <summary>Tests MakeWebRequest with null content via the fully-routed retry path to exercise the no-content Defer branch.</summary>
+    /// <summary>Tests MakeWebRequest with null content via the fully-routed retry path to exercise the no-content branch.</summary>
     /// <returns>A task.</returns>
     [Test]
-    public async Task MakeWebRequestWithNullContentAndRetriesShouldExecuteDeferBody()
+    public async Task MakeWebRequestWithNullContentAndRetriesShouldExecuteRequestLoop()
     {
         TestableHttpService service = new();
 
@@ -968,6 +968,61 @@ public partial class HttpServiceTests
                 _ => mre.Set(),
                 mre.Set);
         _ = mre.Wait(TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds));
+    }
+
+    /// <summary>A timed-out attempt must finish cancellation before its replacement starts.</summary>
+    /// <returns>A task representing the asynchronous assertion.</returns>
+    [Test]
+    public async Task TimedOutRetryShouldWaitForPriorAttemptCancellation()
+    {
+        BlockingHttpMessageHandler handler = new();
+        using TestableHttpService service = new();
+        service.HttpClient.Dispose();
+        service.HttpClient = new(handler) { Timeout = Timeout.InfiniteTimeSpan };
+
+        await Assert.That(async () => await service.InvokeMakeWebRequest(
+                new(SampleUrl),
+                HttpMethod.Get,
+                headers: null,
+                content: null,
+                retries: FastServiceRetryCount,
+                timeout: TimeSpan.FromMilliseconds(FailFastTimeoutMilliseconds)).ToTask())
+            .Throws<TimeoutException>();
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(handler.SendCount).IsEqualTo(FastServiceRetryCount);
+            await Assert.That(handler.CancellationCount).IsEqualTo(FastServiceRetryCount);
+            await Assert.That(handler.OverlapDetected).IsFalse();
+        }
+    }
+
+    /// <summary>Disposing the last download subscriber must cancel its underlying request.</summary>
+    /// <returns>A task representing the asynchronous assertion.</returns>
+    [Test]
+    public async Task DownloadSubscriptionDisposalShouldCancelRequest()
+    {
+        BlockingHttpMessageHandler handler = new();
+        using HttpService service = new();
+        service.HttpClient.Dispose();
+        service.HttpClient = new(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        using InMemoryBlobCache cache = new(ImmediateSequencer.Instance, new SystemJsonSerializer());
+
+        var download = service.DownloadUrl(cache, new Uri(SampleUrl), HttpMethod.Post, headers: null, fetchAlways: true, absoluteExpiration: null);
+        await Assert.That(handler.SendCount).IsEqualTo(0);
+
+        using (download.Subscribe(static _ => { }, static _ => { }))
+        {
+            await handler.Started.WaitAsync(TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds));
+        }
+
+        await handler.Canceled.WaitAsync(TimeSpan.FromSeconds(ObservableCompletionTimeoutSeconds));
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(handler.SendCount).IsEqualTo(1);
+            await Assert.That(handler.CancellationCount).IsEqualTo(1);
+        }
     }
 
     /// <summary>
@@ -1108,6 +1163,72 @@ public partial class HttpServiceTests
         {
             _ = Interlocked.Increment(ref _sendCount);
             return Task.FromException<HttpResponseMessage>(new HttpRequestException("The counting handler refuses every request."));
+        }
+    }
+
+    /// <summary>A handler that blocks until cancellation while recording concurrent request attempts.</summary>
+    private sealed class BlockingHttpMessageHandler : HttpMessageHandler
+    {
+        /// <summary>Signals when the first request starts.</summary>
+        private readonly TaskCompletionSource<bool> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Signals when a request observes cancellation.</summary>
+        private readonly TaskCompletionSource<bool> _canceled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>The current number of active request attempts.</summary>
+        private int _activeCount;
+
+        /// <summary>The number of request attempts made.</summary>
+        private int _sendCount;
+
+        /// <summary>The number of request attempts that observed cancellation.</summary>
+        private int _cancellationCount;
+
+        /// <summary>1 when request attempts overlapped, 0 otherwise.</summary>
+        private int _overlapDetected;
+
+        /// <summary>Gets a task that completes when the first request starts.</summary>
+        public Task Started => _started.Task;
+
+        /// <summary>Gets a task that completes when a request observes cancellation.</summary>
+        public Task Canceled => _canceled.Task;
+
+        /// <summary>Gets the number of request attempts made.</summary>
+        public int SendCount => Volatile.Read(ref _sendCount);
+
+        /// <summary>Gets the number of request attempts that observed cancellation.</summary>
+        public int CancellationCount => Volatile.Read(ref _cancellationCount);
+
+        /// <summary>Gets a value indicating whether request attempts overlapped.</summary>
+        public bool OverlapDetected => Volatile.Read(ref _overlapDetected) != 0;
+
+        /// <inheritdoc/>
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var activeCount = Interlocked.Increment(ref _activeCount);
+            _ = Interlocked.Increment(ref _sendCount);
+            if (activeCount > 1)
+            {
+                _ = Interlocked.Exchange(ref _overlapDetected, 1);
+            }
+
+            _ = _started.TrySetResult(true);
+
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                return new(HttpStatusCode.OK);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                _ = Interlocked.Increment(ref _cancellationCount);
+                _ = _canceled.TrySetResult(true);
+                throw;
+            }
+            finally
+            {
+                _ = Interlocked.Decrement(ref _activeCount);
+            }
         }
     }
 

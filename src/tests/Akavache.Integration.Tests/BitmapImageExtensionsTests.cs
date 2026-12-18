@@ -405,15 +405,15 @@ public class BitmapImageExtensionsTests
     [Test]
     public async Task LoadImageShouldApplyConfiguredLimitsAndAllowOptOut()
     {
-        const string Key = "image-with-decode-policy";
-        using var fixture = CreateSeededImageFixture(Key);
+        var cacheKey = Guid.NewGuid().ToString("N");
+        using var fixture = CreateSeededImageFixture(cacheKey);
         fixture.Cache.SetImageDecodeLimits(new() { MaximumEncodedBytes = SeededImageByteLength - 1 });
 
-        var error = fixture.Cache.LoadImage(Key).SubscribeGetError();
+        var error = fixture.Cache.LoadImage(cacheKey).SubscribeGetError();
         await Assert.That(error).IsTypeOf<InvalidOperationException>();
 
         fixture.Cache.SetImageDecodeLimits(null);
-        using var bitmap = await fixture.Cache.LoadImage(Key).FirstAsync();
+        using var bitmap = await fixture.Cache.LoadImage(cacheKey).FirstAsync();
         await Assert.That(bitmap).IsNotNull();
         await Assert.That(fixture.Loader.LastStreamLength).IsEqualTo(SeededImageByteLength);
     }

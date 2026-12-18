@@ -222,9 +222,7 @@ public class HttpService : IHttpService, IDisposable
 
         var ret = !fetchAlways ? blobCache.Get(key).Catch<byte[]?, Exception>(_ => fetchAndCache).Select(static x => x ?? []) : fetchAndCache;
 
-        var conn = ret.Multicast(new AsyncSignal<byte[]>());
-        _ = conn.Connect();
-        return conn;
+        return ret.Multicast(new AsyncSignal<byte[]>()).RefCount();
     }
 
     /// <inheritdoc />
@@ -531,9 +529,46 @@ public class HttpService : IHttpService, IDisposable
     {
         var download = MakeWebRequest(url, method, headers)
             .SelectMany(x => ProcessWebResponse(x, url.OriginalString, absoluteExpiration, EffectiveMaximumResponseBytes, ResponseReadTimeout));
-        var conn = download.Multicast(new AsyncSignal<byte[]>());
-        _ = conn.Connect();
-        return conn;
+        return download.Multicast(new AsyncSignal<byte[]>()).RefCount();
+    }
+
+    /// <summary>Sends one request attempt with linked caller and timeout cancellation.</summary>
+    /// <param name="uri">The URI to make the request to.</param>
+    /// <param name="method">The HTTP method to use for the request.</param>
+    /// <param name="headers">Optional HTTP headers to include in the request.</param>
+    /// <param name="content">Optional content to send with the request.</param>
+    /// <param name="timeout">The timeout duration for this attempt.</param>
+    /// <param name="cancellationToken">The token canceled when the observable subscription is disposed.</param>
+    /// <returns>The response after its headers arrive.</returns>
+    /// <exception cref="TimeoutException">The request does not produce response headers before the configured timeout.</exception>
+    internal async Task<HttpResponseMessage> SendRequestAttemptAsync(
+        Uri uri,
+        HttpMethod method,
+        IEnumerable<KeyValuePair<string, string>>? headers,
+        string? content,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        using var attemptCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (timeout != Timeout.InfiniteTimeSpan)
+        {
+            attemptCancellation.CancelAfter(timeout);
+        }
+
+        try
+        {
+            using var httpRequest = CreateWebRequest(uri, method, headers);
+            if (content is not null)
+            {
+                httpRequest.Content = new StringContent(content);
+            }
+
+            return await HttpClient.SendAsync(httpRequest, HttpCompletionOption.ResponseHeadersRead, attemptCancellation.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException exception) when (attemptCancellation.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"HTTP request to {uri} exceeded the {timeout} timeout.", exception);
+        }
     }
 
     /// <summary>Makes a web request to the specified URI.</summary>
@@ -586,21 +621,24 @@ public class HttpService : IHttpService, IDisposable
         int retries,
         TimeSpan? timeout)
     {
-        var request = Signal.FromAsync(async cancellationToken =>
-        {
-            using var httpRequest = CreateWebRequest(uri, method, headers);
-            if (content is not null)
-            {
-                httpRequest.Content = new StringContent(content);
-            }
-
-            return await HttpClient.SendAsync(httpRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-        });
-
-        var timedRequest = request.Timeout(timeout ?? DefaultTimeout, CacheDatabase.TaskpoolScheduler);
-
         // Retry counts total attempts. A zero count here still makes the initial request.
-        return retries > 0 ? timedRequest.Retry(retries) : timedRequest;
+        var attemptCount = retries > 0 ? retries : 1;
+        var requestTimeout = timeout ?? DefaultTimeout;
+
+        return Signal.FromAsync(async cancellationToken =>
+        {
+            for (var attempt = 1; true; attempt++)
+            {
+                try
+                {
+                    return await SendRequestAttemptAsync(uri, method, headers, content, requestTimeout, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception) when (!cancellationToken.IsCancellationRequested && attempt < attemptCount)
+                {
+                    // SendRequestAttemptAsync unwinds the canceled attempt before the next iteration starts.
+                }
+            }
+        });
     }
 
     /// <summary>Releases the resources used by the <see cref="HttpService"/>.</summary>
@@ -643,9 +681,7 @@ public class HttpService : IHttpService, IDisposable
 
         var ret = !fetchAlways ? blobCache.Get(key).Catch<byte[]?, Exception>(_ => fetchAndCache) : fetchAndCache;
 
-        var conn = ret.Multicast(new AsyncSignal<byte[]?>());
-        _ = conn.Connect();
-        return conn.Select(static x => x ?? []);
+        return ret.Multicast(new AsyncSignal<byte[]?>()).RefCount().Select(static x => x ?? []);
     }
 
     /// <summary>Provides a fast-failing HTTP service that reduces retries and timeouts to speed up tests.</summary>
