@@ -8,12 +8,12 @@
     <SqlitePclRawVersion>3.0.5</SqlitePclRawVersion>
     <Sqlite3MultipleCiphersVersion>2.8.0</Sqlite3MultipleCiphersVersion>
     <SplatVersion>23.1.0</SplatVersion>
-    <ReactiveUIVersion>28.1.0</ReactiveUIVersion>
-    <ReactiveUIPrimitivesVersion>11.1.0</ReactiveUIPrimitivesVersion>
-    <TUnitVersion>1.94.0</TUnitVersion>
+    <ReactiveUIVersion>29.0.1</ReactiveUIVersion>
+    <ReactiveUIPrimitivesVersion>11.2.0</ReactiveUIPrimitivesVersion>
+    <TUnitVersion>1.96.0</TUnitVersion>
     <!-- StyleSharp.Analyzers, PerformanceSharp.Analyzers and SecuritySharp.Analyzers ship from the
          same release pipeline and always share a version. -->
-    <RoslynCommonAnalyzersVersion>5.6.1</RoslynCommonAnalyzersVersion>
+    <RoslynCommonAnalyzersVersion>5.6.2</RoslynCommonAnalyzersVersion>
   </PropertyGroup>
   <Choose>
     <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
@@ -84,7 +84,7 @@
   </ItemGroup>
   <!-- Sample application packages -->
   <ItemGroup>
-    <PackageVersion Include="ReactiveList" Version="7.1.0" />
+    <PackageVersion Include="ReactiveList" Version="7.2.0" />
     <PackageVersion Include="ReactiveUI.SourceGenerators" Version="8.0.1" />
     <PackageVersion Include="ReactiveUI.WPF" Version="$(ReactiveUIVersion)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
