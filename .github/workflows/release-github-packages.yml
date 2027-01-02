@@ -12,7 +12,7 @@ jobs:
       contents: read # check out the code to build and pack
       id-token: write # request the certificate that signs the package attestations
       attestations: write # store the package attestations in the repository
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-release-unsigned.yml@3846d410960797c0421f092f13c38c7e3fa8343b # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-release-unsigned.yml@3b479a6f7a8e925364967e776d149674e1a2a0db # main
     with:
       solutionFile: Akavache.slnx
       installWorkloads: true
@@ -22,7 +22,7 @@ jobs:
       contents: write
       packages: write
     needs: release
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-publish-github-packages.yml@3846d410960797c0421f092f13c38c7e3fa8343b # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-publish-github-packages.yml@3b479a6f7a8e925364967e776d149674e1a2a0db # main
 
   create-release:
     permissions:
@@ -30,7 +30,7 @@ jobs:
       id-token: write # request the certificate that signs the package attestations
       attestations: write # store the package attestations in the repository
     needs: [release, publish-github-packages]
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@3846d410960797c0421f092f13c38c7e3fa8343b # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@3b479a6f7a8e925364967e776d149674e1a2a0db # main
     with:
       version: ${{ needs.release.outputs.semver2 }}
       artifactName: nuget-packages
